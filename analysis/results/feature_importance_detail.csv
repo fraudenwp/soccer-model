@@ -1,0 +1,141 @@
+model,feature,importance
+Result,elo_diff,0.10616286
+Result,elo_diff_abs,0.03796347
+Result,ppg_diff,0.053540327
+Result,home_ppg,0.026803378
+Result,away_ppg,0.027229963
+Result,home_gd_per_game,0.027547596
+Result,away_gd_per_game,0.024716225
+Result,home_form_last5,0.022283642
+Result,away_form_last5,0.020875141
+Result,home_form_last3,0.023329157
+Result,away_form_last3,0.020736558
+Result,home_form_last2,0.027486207
+Result,away_form_last2,0.019895012
+Result,home_consistency,0.020981474
+Result,away_consistency,0.019062012
+Result,home_draw_rate,0.02087787
+Result,away_draw_rate,0.021923663
+Result,combined_draw_rate,0.021154093
+Result,home_goals_per_game,0.021839594
+Result,away_goals_per_game,0.025093395
+Result,home_conceded_per_game,0.02361246
+Result,away_conceded_per_game,0.019633038
+Result,home_avg_goals_last5,0.021846168
+Result,away_avg_goals_last5,0.02129138
+Result,home_avg_conceded_last5,0.023911305
+Result,away_avg_conceded_last5,0.019074839
+Result,pois_home_p0,0.020580897
+Result,pois_away_p0,0.022901203
+Result,pois_home_p1,0.019363256
+Result,pois_away_p1,0.020297851
+Result,pois_draw_prob,0.020691345
+Result,expected_total_goals,0.020781102
+Result,h2h_matches,0.019525481
+Result,h2h_home_wins,0.01927032
+Result,h2h_away_wins,0.01958243
+Result,h2h_draws,0.017814392
+Result,h2h_home_win_rate,0.022634927
+Result,h2h_draw_rate,0.0171704
+Result,h2h_home_goals_avg,0.021191733
+Result,h2h_away_goals_avg,0.019323815
+Home Goals,elo_diff,0.11745867
+Home Goals,elo_diff_abs,0.03838395
+Home Goals,ppg_diff,0.066871606
+Home Goals,home_ppg,0.026771061
+Home Goals,away_ppg,0.030826448
+Home Goals,home_gd_per_game,0.02700516
+Home Goals,away_gd_per_game,0.028687332
+Home Goals,home_form_last5,0.024495142
+Home Goals,away_form_last5,0.02392388
+Home Goals,home_form_last3,0.022887174
+Home Goals,away_form_last3,0.025037484
+Home Goals,home_form_last2,0.02473172
+Home Goals,away_form_last2,0.024475375
+Home Goals,home_consistency,0.025262937
+Home Goals,away_consistency,0.020924823
+Home Goals,home_goals_per_game,0.034105603
+Home Goals,away_goals_per_game,0.026534997
+Home Goals,home_conceded_per_game,0.027238213
+Home Goals,away_conceded_per_game,0.029095272
+Home Goals,home_avg_goals_last5,0.027039552
+Home Goals,away_avg_goals_last5,0.021958204
+Home Goals,home_avg_conceded_last5,0.024564972
+Home Goals,away_avg_conceded_last5,0.027509369
+Home Goals,pois_home_p0,0.029834723
+Home Goals,pois_away_p0,0.025649583
+Home Goals,pois_home_p1,0.025841497
+Home Goals,pois_away_p1,0.02365831
+Home Goals,expected_total_goals,0.025639443
+Home Goals,h2h_matches,0.022247227
+Home Goals,h2h_home_wins,0.024739549
+Home Goals,h2h_away_wins,0.024030488
+Home Goals,h2h_home_goals_avg,0.027007313
+Home Goals,h2h_away_goals_avg,0.025562892
+Away Goals,elo_diff,0.06394241
+Away Goals,elo_diff_abs,0.031121438
+Away Goals,ppg_diff,0.042066045
+Away Goals,home_ppg,0.03134724
+Away Goals,away_ppg,0.030245632
+Away Goals,home_gd_per_game,0.029828044
+Away Goals,away_gd_per_game,0.027756784
+Away Goals,home_form_last5,0.026581883
+Away Goals,away_form_last5,0.024847168
+Away Goals,home_form_last3,0.027034815
+Away Goals,away_form_last3,0.026336148
+Away Goals,home_form_last2,0.03491045
+Away Goals,away_form_last2,0.026321642
+Away Goals,home_consistency,0.025618354
+Away Goals,away_consistency,0.02618099
+Away Goals,home_goals_per_game,0.030092042
+Away Goals,away_goals_per_game,0.034220994
+Away Goals,home_conceded_per_game,0.031066507
+Away Goals,away_conceded_per_game,0.02862401
+Away Goals,home_avg_goals_last5,0.029038712
+Away Goals,away_avg_goals_last5,0.030611327
+Away Goals,home_avg_conceded_last5,0.03591111
+Away Goals,away_avg_conceded_last5,0.028192531
+Away Goals,pois_home_p0,0.02889967
+Away Goals,pois_away_p0,0.031154366
+Away Goals,pois_home_p1,0.028600758
+Away Goals,pois_away_p1,0.02735154
+Away Goals,expected_total_goals,0.029574241
+Away Goals,h2h_matches,0.02531494
+Away Goals,h2h_home_wins,0.02539125
+Away Goals,h2h_away_wins,0.03075053
+Away Goals,h2h_home_goals_avg,0.025123926
+Away Goals,h2h_away_goals_avg,0.025942372
+Over 2.5,elo_diff,0.039204434
+Over 2.5,elo_diff_abs,0.04006034
+Over 2.5,ppg_diff,0.030378103
+Over 2.5,home_ppg,0.029489486
+Over 2.5,away_ppg,0.031247487
+Over 2.5,home_gd_per_game,0.030543676
+Over 2.5,away_gd_per_game,0.024882989
+Over 2.5,home_form_last5,0.027306376
+Over 2.5,away_form_last5,0.027620016
+Over 2.5,home_form_last3,0.026858
+Over 2.5,away_form_last3,0.0316568
+Over 2.5,home_form_last2,0.023554614
+Over 2.5,away_form_last2,0.022317618
+Over 2.5,home_consistency,0.028262414
+Over 2.5,away_consistency,0.029087503
+Over 2.5,home_goals_per_game,0.026344357
+Over 2.5,away_goals_per_game,0.02929606
+Over 2.5,home_conceded_per_game,0.030082405
+Over 2.5,away_conceded_per_game,0.029733634
+Over 2.5,home_avg_goals_last5,0.028754797
+Over 2.5,away_avg_goals_last5,0.030647457
+Over 2.5,home_avg_conceded_last5,0.031613473
+Over 2.5,away_avg_conceded_last5,0.028026452
+Over 2.5,pois_home_p0,0.024614396
+Over 2.5,pois_away_p0,0.030076033
+Over 2.5,pois_home_p1,0.03236386
+Over 2.5,pois_away_p1,0.031332377
+Over 2.5,pois_draw_prob,0.027028482
+Over 2.5,expected_total_goals,0.030157913
+Over 2.5,h2h_matches,0.03090519
+Over 2.5,h2h_home_wins,0.025409859
+Over 2.5,h2h_away_wins,0.032397658
+Over 2.5,h2h_home_goals_avg,0.027743716
+Over 2.5,h2h_away_goals_avg,0.031002034
