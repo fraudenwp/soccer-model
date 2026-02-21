@@ -6,6 +6,9 @@ from fastapi import HTTPException
 from scipy.stats import poisson
 
 
+H2H_WINDOW = 10  # Son 10 karsilasmayi tut
+
+
 def points_from_goals(goals_for: int, goals_against: int) -> int:
     """Calculate points from match result (3 for win, 1 for draw, 0 for loss)."""
     if goals_for > goals_against:
@@ -13,6 +16,95 @@ def points_from_goals(goals_for: int, goals_against: int) -> int:
     elif goals_for == goals_against:
         return 1
     return 0
+
+
+def get_h2h_key(team_a: int, team_b: int) -> tuple[int, int]:
+    """Sorted key - same key regardless of home/away."""
+    return (min(team_a, team_b), max(team_a, team_b))
+
+
+def compute_h2h_features(home: int, away: int, h2h_history: dict) -> dict:
+    """Compute pre-match H2H statistics. Mirrors training_2.py exactly."""
+    key = get_h2h_key(home, away)
+    matches = h2h_history.get(key, [])
+
+    if not matches:
+        return {
+            "h2h_matches": 0,
+            "h2h_home_wins": 0,
+            "h2h_away_wins": 0,
+            "h2h_draws": 0,
+            "h2h_home_win_rate": 0.0,
+            "h2h_draw_rate": 0.0,
+            "h2h_home_goals_avg": 0.0,
+            "h2h_away_goals_avg": 0.0,
+        }
+
+    n = len(matches)
+    home_wins = 0
+    away_wins = 0
+    draws = 0
+    home_goals_total = 0
+    away_goals_total = 0
+
+    for m in matches:
+        if m["home"] == home:
+            hg, ag = m["hg"], m["ag"]
+            home_goals_total += hg
+            away_goals_total += ag
+        else:
+            hg, ag = m["ag"], m["hg"]
+            home_goals_total += hg
+            away_goals_total += ag
+
+        if hg > ag:
+            home_wins += 1
+        elif hg < ag:
+            away_wins += 1
+        else:
+            draws += 1
+
+    return {
+        "h2h_matches": n,
+        "h2h_home_wins": home_wins,
+        "h2h_away_wins": away_wins,
+        "h2h_draws": draws,
+        "h2h_home_win_rate": home_wins / n,
+        "h2h_draw_rate": draws / n,
+        "h2h_home_goals_avg": home_goals_total / n,
+        "h2h_away_goals_avg": away_goals_total / n,
+    }
+
+
+def build_h2h_history(season_dfs: list[pd.DataFrame]) -> dict:
+    """
+    Build H2H history from all historical season data.
+    Processes seasons in order, accumulating cross-season H2H records.
+    """
+    h2h_history: dict = {}
+
+    for df_season in season_dfs:
+        df = df_season.copy()
+        df["date"] = pd.to_datetime(df["date"], format="%Y-%m-%d %H-%M-%S")
+        df = df.sort_values("date").reset_index(drop=True)
+
+        for _, row in df.iterrows():
+            if pd.isna(row["home_goals"]) or pd.isna(row["away_goals"]):
+                continue
+
+            home = int(row["home_id"])
+            away = int(row["away_id"])
+            hg = int(row["home_goals"])
+            ag = int(row["away_goals"])
+
+            key = get_h2h_key(home, away)
+            if key not in h2h_history:
+                h2h_history[key] = []
+            h2h_history[key].append({"home": home, "away": away, "hg": hg, "ag": ag})
+            if len(h2h_history[key]) > H2H_WINDOW:
+                h2h_history[key].pop(0)
+
+    return h2h_history
 
 
 def build_rolling_stats(df_season: pd.DataFrame) -> dict[int, dict]:
@@ -144,6 +236,7 @@ def assemble_features(
     away_team_id: int,
     elo_df: pd.DataFrame,
     rolling_stats: dict[int, dict],
+    h2h_history: dict,
     features: list[str],
 ) -> pd.DataFrame:
     """
@@ -151,7 +244,7 @@ def assemble_features(
     Mirrors training_2.py feature engineering exactly.
     """
 
-    # ── ELO lookup ──
+    # -- ELO lookup --
     home_elo_row = elo_df[elo_df["team_id"] == home_team_id]
     away_elo_row = elo_df[elo_df["team_id"] == away_team_id]
 
@@ -164,7 +257,7 @@ def assemble_features(
     away_elo = float(away_elo_row["current_elo"].iloc[0])
     elo_diff = home_elo - away_elo
 
-    # ── Rolling stats lookup ──
+    # -- Rolling stats lookup --
     def _get_stats(team_id: int, role: str) -> dict:
         if team_id not in rolling_stats:
             raise HTTPException(
@@ -176,7 +269,7 @@ def assemble_features(
     home_stats = _get_stats(home_team_id, "home")
     away_stats = _get_stats(away_team_id, "away")
 
-    # ── Feature computation ──
+    # -- Feature computation --
     home_feats = _compute_team_features(home_stats, "home")
     away_feats = _compute_team_features(away_stats, "away")
 
@@ -187,6 +280,9 @@ def assemble_features(
     pois_draw = sum(
         poisson.pmf(k, home_exp) * poisson.pmf(k, away_exp) for k in range(4)
     )
+
+    # H2H features
+    h2h_feats = compute_h2h_features(home_team_id, away_team_id, h2h_history)
 
     feature_vector = {
         "elo_diff": elo_diff,
@@ -201,6 +297,7 @@ def assemble_features(
         "pois_away_p1": poisson.pmf(1, away_exp),
         "pois_draw_prob": float(pois_draw),
         "expected_total_goals": home_exp + away_exp,
+        **h2h_feats,
     }
 
     return pd.DataFrame([feature_vector], columns=features)

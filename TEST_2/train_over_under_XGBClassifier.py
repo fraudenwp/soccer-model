@@ -22,6 +22,9 @@ FEATURES = [
     "pois_home_p0", "pois_away_p0",
     "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
+    # H2H
+    "h2h_matches", "h2h_home_wins", "h2h_away_wins",
+    "h2h_home_goals_avg", "h2h_away_goals_avg",
 ]
 
 # Hedef Değişkeni Oluştur
@@ -43,12 +46,12 @@ ratio = float(np.sum(y_train == 0)) / np.sum(y_train == 1)
 # 3. MODEL
 model = XGBClassifier(
     n_estimators=1500,
-    max_depth=5,
+    max_depth=4,
     learning_rate=0.02,
-    subsample=0.85,
+    subsample=0.8,
     colsample_bytree=0.8,
     min_child_weight=5,
-    reg_lambda=2.0,
+    reg_lambda=1.0,
     scale_pos_weight=ratio,
     early_stopping_rounds=80,
     eval_metric="logloss",

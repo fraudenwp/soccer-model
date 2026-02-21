@@ -33,6 +33,71 @@ df["elo_diff"] = df["home_elo_before"] - df["away_elo_before"]
 # --- 3. ROLLING STANDINGS & FORM (PUAN DURUMU SİMÜLASYONU) ---
 rolling_records = []
 
+# H2H hafızası - SEZONLAR ARASI yaşar (sıfırlanmaz!)
+# Key: (team_a, team_b) sorted tuple → Her iki takım arasındaki tüm maçlar
+# Value: list of dicts [{home, away, hg, ag}, ...] son 10 karşılaşma
+h2h_history = {}  # {(min_id, max_id): [{'home': X, 'away': Y, 'hg': 2, 'ag': 1}, ...]}
+H2H_WINDOW = 10  # Son 10 karşılaşmayı tut
+
+def get_h2h_key(team_a, team_b):
+    """Sıralı key oluştur - hangi takım ev sahibi olursa olsun aynı key."""
+    return (min(team_a, team_b), max(team_a, team_b))
+
+def compute_h2h_features(home, away, h2h_history):
+    """Maç öncesi H2H istatistiklerini hesapla."""
+    key = get_h2h_key(home, away)
+    matches = h2h_history.get(key, [])
+
+    if not matches:
+        return {
+            "h2h_matches": 0,
+            "h2h_home_wins": 0,     # Bu ev sahibi takımın kazanma sayısı
+            "h2h_away_wins": 0,     # Bu deplasman takımının kazanma sayısı
+            "h2h_draws": 0,
+            "h2h_home_win_rate": 0.0,
+            "h2h_draw_rate": 0.0,
+            "h2h_home_goals_avg": 0.0,
+            "h2h_away_goals_avg": 0.0,
+        }
+
+    n = len(matches)
+    home_wins = 0
+    away_wins = 0
+    draws = 0
+    home_goals_total = 0  # Bu takımın (home) attığı goller
+    away_goals_total = 0  # Bu takımın (away) attığı goller
+
+    for m in matches:
+        # Her maçta bu takımların rolleri farklı olabilir
+        if m['home'] == home:
+            # Bu ev sahibi o maçta da ev sahibiydi
+            hg, ag = m['hg'], m['ag']
+            home_goals_total += hg
+            away_goals_total += ag
+        else:
+            # Bu ev sahibi o maçta deplasandaydı (roller ters)
+            hg, ag = m['ag'], m['hg']
+            home_goals_total += hg
+            away_goals_total += ag
+
+        if hg > ag:
+            home_wins += 1
+        elif hg < ag:
+            away_wins += 1
+        else:
+            draws += 1
+
+    return {
+        "h2h_matches": n,
+        "h2h_home_wins": home_wins,
+        "h2h_away_wins": away_wins,
+        "h2h_draws": draws,
+        "h2h_home_win_rate": home_wins / n,
+        "h2h_draw_rate": draws / n,
+        "h2h_home_goals_avg": home_goals_total / n,
+        "h2h_away_goals_avg": away_goals_total / n,
+    }
+
 # Her sezonu kendi içinde işliyoruz (Puanlar sezon başı sıfırlanır)
 for season_id, season_df in df.groupby("season_id"):
     
@@ -78,8 +143,13 @@ for season_id, season_df in df.groupby("season_id"):
         h_played = max(hs['played'], 1)
         a_played = max(aws['played'], 1)
 
+        # H2H features (sezonlar arası)
+        h2h_feats = compute_h2h_features(home, away, h2h_history)
+
         rolling_records.append({
             "fixture_id": row.fixture_id,
+            # H2H Verileri
+            **h2h_feats,
             # Ev Sahibi Verileri
             "home_points_pre": hs['points'],
             "home_goal_diff_pre": hs['goals_scored'] - hs['goals_conceded'],
@@ -169,6 +239,14 @@ for season_id, season_df in df.groupby("season_id"):
         if len(team_stats[away]['goals_scored_last5']) > 5: team_stats[away]['goals_scored_last5'].pop(0)
         if len(team_stats[away]['goals_conceded_last5']) > 5: team_stats[away]['goals_conceded_last5'].pop(0)
 
+        # H2H güncelle (sezonlar arası - loop dışındaki dict)
+        h2h_key = get_h2h_key(home, away)
+        if h2h_key not in h2h_history:
+            h2h_history[h2h_key] = []
+        h2h_history[h2h_key].append({'home': home, 'away': away, 'hg': hg, 'ag': ag})
+        if len(h2h_history[h2h_key]) > H2H_WINDOW:
+            h2h_history[h2h_key].pop(0)
+
 
 # Hesaplanan verileri DataFrame yap
 df_roll = pd.DataFrame(rolling_records)
@@ -253,6 +331,10 @@ cols_to_keep = [
     "fixture_id", "season_id", "date", "home_id", "away_id",
     "home_goals", "away_goals",
     "home_elo_before", "away_elo_before", "elo_diff", "elo_diff_abs",
+    # H2H
+    "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
+    "h2h_home_win_rate", "h2h_draw_rate",
+    "h2h_home_goals_avg", "h2h_away_goals_avg",
     "home_ppg", "away_ppg", "ppg_diff",
     "home_gd_per_game", "away_gd_per_game",
     "home_form_last5", "away_form_last5",

@@ -1,5 +1,5 @@
 {
-  "draw_bias": 0.02,
+  "draw_bias": 0.0,
   "features": [
     "elo_diff",
     "elo_diff_abs",
@@ -32,6 +32,14 @@
     "pois_home_p1",
     "pois_away_p1",
     "pois_draw_prob",
-    "expected_total_goals"
+    "expected_total_goals",
+    "h2h_matches",
+    "h2h_home_wins",
+    "h2h_away_wins",
+    "h2h_draws",
+    "h2h_home_win_rate",
+    "h2h_draw_rate",
+    "h2h_home_goals_avg",
+    "h2h_away_goals_avg"
   ]
 }

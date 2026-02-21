@@ -21,6 +21,9 @@ FEATURES = [
     "pois_home_p0", "pois_away_p0",
     "pois_home_p1", "pois_away_p1",
     "expected_total_goals",
+    # H2H
+    "h2h_matches", "h2h_home_wins", "h2h_away_wins",
+    "h2h_home_goals_avg", "h2h_away_goals_avg",
 ]
 
 # 2. SPLIT (ZAMANSAL AYRIM)
@@ -36,12 +39,12 @@ print("🏠 Ev Sahibi Gol Modeli Eğitiliyor...")
 home_model = XGBRegressor(
     objective='count:poisson',
     n_estimators=1500,
-    max_depth=5,
-    learning_rate=0.02,
-    subsample=0.85,
-    colsample_bytree=0.8,
-    min_child_weight=5,
-    reg_lambda=2.0,
+    max_depth=4,
+    learning_rate=0.03,
+    subsample=0.8,
+    colsample_bytree=0.7,
+    min_child_weight=7,
+    reg_lambda=1.0,
     early_stopping_rounds=80,
     random_state=42
 )
@@ -58,11 +61,11 @@ away_model = XGBRegressor(
     objective='count:poisson',
     n_estimators=1500,
     max_depth=5,
-    learning_rate=0.02,
-    subsample=0.85,
-    colsample_bytree=0.8,
-    min_child_weight=5,
-    reg_lambda=2.0,
+    learning_rate=0.01,
+    subsample=0.8,
+    colsample_bytree=0.7,
+    min_child_weight=3,
+    reg_lambda=1.0,
     early_stopping_rounds=80,
     random_state=42
 )
