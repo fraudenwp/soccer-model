@@ -1,0 +1,63 @@
+{
+  "baseline": {
+    "model": "Baseline (7 feat, conservative)",
+    "features": 7,
+    "train_size": 5055,
+    "test_size": 1264,
+    "accuracy": 0.47072784810126583,
+    "log_loss": 1.0574980248168342,
+    "weighted_f1": 0.4712596877909866,
+    "macro_f1": 0.4501931917720927
+  },
+  "improved": {
+    "model": "Improved (40 feat, tuned)",
+    "features": 40,
+    "train_size": 5055,
+    "test_size": 1264,
+    "accuracy": 0.5031645569620253,
+    "log_loss": 1.0038340854368275,
+    "weighted_f1": 0.5076099943907386,
+    "macro_f1": 0.48510182040942224
+  },
+  "difference": {
+    "accuracy": 0.0324367088607595,
+    "log_loss": -0.05366393938000669,
+    "weighted_f1": 0.036350306599752025
+  },
+  "over25": [
+    {
+      "model": "Baseline (7 feat)",
+      "accuracy": 0.5363924050632911,
+      "roc_auc": 0.573083468855187,
+      "log_loss": 0.6829324143428757
+    },
+    {
+      "model": "Improved (40 feat)",
+      "accuracy": 0.5561708860759493,
+      "roc_auc": 0.5784400489139342,
+      "log_loss": 0.6823703845274184
+    }
+  ],
+  "goals": [
+    {
+      "target": "home_goals",
+      "model": "Baseline",
+      "mae": 0.9865787625312805
+    },
+    {
+      "target": "home_goals",
+      "model": "Improved",
+      "mae": 0.9780101776123047
+    },
+    {
+      "target": "away_goals",
+      "model": "Baseline",
+      "mae": 0.8730993270874023
+    },
+    {
+      "target": "away_goals",
+      "model": "Improved",
+      "mae": 0.8735125660896301
+    }
+  ]
+}

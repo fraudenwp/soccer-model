@@ -1,0 +1,27 @@
+version: "3.9"
+
+services:
+  soccer-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: soccer_prediction_api
+    ports:
+      - "8000:8000"
+    environment:
+      # Uvicorn log level. Use "warning" in production to reduce noise.
+      - LOG_LEVEL=info
+      # XGBoost thread count. Explicit to avoid nproc detection issues in containers.
+      - OMP_NUM_THREADS=2
+    volumes:
+      # Mount live data files so you can update without rebuilding the image.
+      - ./data/current_elo.parquet:/app/data/current_elo.parquet:ro
+      - ./data/form/recent_form.parquet:/app/data/form/recent_form.parquet:ro
+      - ./data/sportmonks/seasonal_processed:/app/data/sportmonks/seasonal_processed:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped

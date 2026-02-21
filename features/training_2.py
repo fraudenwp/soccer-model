@@ -1,86 +1,202 @@
 import pandas as pd
 import numpy as np
+from scipy.stats import poisson as poisson_dist
 
 # --- AYARLAR ---
-FIXTURES_PATH = r"data\sportmonks\seasons_merged.parquet"
-ELO_PATH = r"data\elo_updated.parquet"
+FIXTURES_PATH = "data/sportmonks/seasons_merged.parquet"
+ELO_PATH = "data/elo_updated.parquet"
 OUTPUT_PATH = "data/final_training_dataset_2.parquet"
 
 # --- 1. VERİ YÜKLEME ---
 df_matches = pd.read_parquet(FIXTURES_PATH)
 df_elo = pd.read_parquet(ELO_PATH)
 
-# Standings dosyasını yüklemeye gerek yok, çünkü puan durumunu 
-# maç maç (point-in-time) kendimiz hesaplayacağız.
-
 # --- 2. ÖN HAZIRLIK ---
-# Tarih formatını garantiye al
-# df_matches["date"] = pd.to_datetime(df_matches["date"])
-
-
 # Elo verilerini birleştir
-# Not: Elo dosyasındaki fixture_id ile matches dosyasındakinin eşleştiğinden emin olun
 df = df_matches.merge(df_elo[["fixture_id", "home_elo_before", "away_elo_before"]], 
                       on="fixture_id", how="left")
 
-# Elo Farkı (En güçlü featurelardan biri)
+# Elo Farkı
 df["elo_diff"] = df["home_elo_before"] - df["away_elo_before"]
 
-# KRİTİK ADIM: Maçları tarih sırasına dizmeliyiz.
-# Aksi takdirde puan durumu hesaplaması "geleceği" görür.
-# df = df.sort_values(["season_id", "date"]).reset_index(drop=True)
+# KRİTİK: Merge sonrası sıralama bozulmuş olabilir.
+# Veriler zaten tarih sıralı olsa da merge bunu bozabilir.
+df["date"] = pd.to_datetime(df["date"], format="mixed")
+df = df.sort_values(["season_id", "date"]).reset_index(drop=True)
 
 # --- 3. ROLLING STANDINGS & FORM (PUAN DURUMU SİMÜLASYONU) ---
 rolling_records = []
+
+# H2H hafızası - SEZONLAR ARASI yaşar (sıfırlanmaz!)
+h2h_history = {}  # {(min_id, max_id): [{'home': X, 'away': Y, 'hg': 2, 'ag': 1}, ...]}
+H2H_WINDOW = 10
+
+def get_h2h_key(team_a, team_b):
+    """Sıralı key oluştur - hangi takım ev sahibi olursa olsun aynı key."""
+    return (min(team_a, team_b), max(team_a, team_b))
+
+def compute_h2h_features(home, away, h2h_history):
+    """Maç öncesi H2H istatistiklerini hesapla."""
+    key = get_h2h_key(home, away)
+    matches = h2h_history.get(key, [])
+
+    if not matches:
+        return {
+            "h2h_matches": 0,
+            "h2h_home_wins": 0,
+            "h2h_away_wins": 0,
+            "h2h_draws": 0,
+            "h2h_home_win_rate": 0.0,
+            "h2h_draw_rate": 0.0,
+            "h2h_home_goals_avg": 0.0,
+            "h2h_away_goals_avg": 0.0,
+        }
+
+    n = len(matches)
+    home_wins = 0
+    away_wins = 0
+    draws = 0
+    home_goals_total = 0
+    away_goals_total = 0
+
+    for m in matches:
+        if m['home'] == home:
+            hg, ag = m['hg'], m['ag']
+            home_goals_total += hg
+            away_goals_total += ag
+        else:
+            hg, ag = m['ag'], m['hg']
+            home_goals_total += hg
+            away_goals_total += ag
+
+        if hg > ag:
+            home_wins += 1
+        elif hg < ag:
+            away_wins += 1
+        else:
+            draws += 1
+
+    return {
+        "h2h_matches": n,
+        "h2h_home_wins": home_wins,
+        "h2h_away_wins": away_wins,
+        "h2h_draws": draws,
+        "h2h_home_win_rate": home_wins / n,
+        "h2h_draw_rate": draws / n,
+        "h2h_home_goals_avg": home_goals_total / n,
+        "h2h_away_goals_avg": away_goals_total / n,
+    }
 
 # Her sezonu kendi içinde işliyoruz (Puanlar sezon başı sıfırlanır)
 for season_id, season_df in df.groupby("season_id"):
     
     # Takım İstatistik Hafızası
-    team_stats = {} 
-    # Yapı: {team_id: {'points': 0, 'goals_scored': 0, 'goals_conceded': 0, 'played': 0, 'last_5_results': []}}
+    team_stats = {}
 
     for index, row in season_df.iterrows():
         home = row.home_id
         away = row.away_id
         
-        # Eğer maç henüz oynanmamışsa (Skor NaN ise) istatistik güncellenmez ama
-        # o anki puan durumu yine de kaydedilir (Tahmin yapmak için).
-        # Ancak eğitim verisi oluştururken skoru olmayan maçları atlamak isteyebilirsiniz.
-        # Burada skoru NaN olanları pas geçiyoruz (veya ilerde filtreleyeceğiz).
         if pd.isna(row.home_goals) or pd.isna(row.away_goals):
             continue
 
-        # Takımları hafızada başlat (Yoksa sıfırla ekle)
+        # Takımları hafızada başlat
         for t in [home, away]:
             if t not in team_stats:
                 team_stats[t] = {
-                    'points': 0, 
-                    'goals_scored': 0, 
-                    'goals_conceded': 0, 
+                    'points': 0,
+                    'goals_scored': 0,
+                    'goals_conceded': 0,
                     'played': 0,
-                    'last_5_points': [] # Form takibi için
+                    'last_5_points': [],
+                    'draw_count': 0,
+                    'clean_sheets': 0,
+                    'goals_scored_last5': [],
+                    'goals_conceded_last5': [],
                 }
         
         # --- A) MAÇ ÖNCESİ DURUMU KAYDET (SNAPSHOT) ---
-        # Model bu verileri görecek.
-        
-        # Son 5 maç puanı hesapla (Form)
-        h_last_5 = sum(team_stats[home]['last_5_points'])
-        a_last_5 = sum(team_stats[away]['last_5_points'])
-        
+        hs = team_stats[home]
+        aws = team_stats[away]
+
+        h_last5 = hs['last_5_points']
+        a_last5 = aws['last_5_points']
+
+        h_played = max(hs['played'], 1)
+        a_played = max(aws['played'], 1)
+
+        # ─── Poisson Feature'ları (maç öncesi durum) ───
+        league_avg_home = 1.4
+        league_avg_away = 1.1
+
+        if hs['played'] >= 3:
+            h_attack = hs['goals_scored'] / h_played
+            h_defence = hs['goals_conceded'] / h_played
+        else:
+            h_attack = league_avg_home
+            h_defence = league_avg_away
+
+        if aws['played'] >= 3:
+            a_attack = aws['goals_scored'] / a_played
+            a_defence = aws['goals_conceded'] / a_played
+        else:
+            a_attack = league_avg_away
+            a_defence = league_avg_home
+
+        exp_home = max((h_attack + a_defence) / 2, 0.1)
+        exp_away = max((a_attack + h_defence) / 2, 0.1)
+
+        pois_home_p0 = poisson_dist.pmf(0, exp_home)
+        pois_home_p1 = poisson_dist.pmf(1, exp_home)
+        pois_away_p0 = poisson_dist.pmf(0, exp_away)
+        pois_away_p1 = poisson_dist.pmf(1, exp_away)
+
+        max_g = 7
+        draw_prob = sum(poisson_dist.pmf(g, exp_home) * poisson_dist.pmf(g, exp_away) for g in range(max_g))
+        expected_total = exp_home + exp_away
+
+        # H2H features (sezonlar arası)
+        h2h_feats = compute_h2h_features(home, away, h2h_history)
+
         rolling_records.append({
             "fixture_id": row.fixture_id,
+            # H2H Verileri
+            **h2h_feats,
             # Ev Sahibi Verileri
-            "home_points_pre": team_stats[home]['points'],
-            "home_goal_diff_pre": team_stats[home]['goals_scored'] - team_stats[home]['goals_conceded'],
-            "home_played_pre": team_stats[home]['played'],
-            "home_form_last5": h_last_5,
+            "home_points_pre": hs['points'],
+            "home_goal_diff_pre": hs['goals_scored'] - hs['goals_conceded'],
+            "home_played_pre": hs['played'],
+            "home_form_last5": sum(h_last5),
+            "home_form_last3": sum(h_last5[-3:]) if len(h_last5) >= 3 else sum(h_last5),
+            "home_form_last2": sum(h_last5[-2:]) if len(h_last5) >= 2 else sum(h_last5),
+            "home_consistency": float(np.std(h_last5)) if len(h_last5) >= 2 else 0.0,
+            "home_draw_rate": hs['draw_count'] / h_played,
+            "home_clean_sheets": hs['clean_sheets'],
+            "home_goals_per_game": hs['goals_scored'] / h_played,
+            "home_conceded_per_game": hs['goals_conceded'] / h_played,
+            "home_avg_goals_last5": float(np.mean(hs['goals_scored_last5'])) if hs['goals_scored_last5'] else 0.0,
+            "home_avg_conceded_last5": float(np.mean(hs['goals_conceded_last5'])) if hs['goals_conceded_last5'] else 0.0,
             # Deplasman Verileri
-            "away_points_pre": team_stats[away]['points'],
-            "away_goal_diff_pre": team_stats[away]['goals_scored'] - team_stats[away]['goals_conceded'],
-            "away_played_pre": team_stats[away]['played'],
-            "away_form_last5": a_last_5
+            "away_points_pre": aws['points'],
+            "away_goal_diff_pre": aws['goals_scored'] - aws['goals_conceded'],
+            "away_played_pre": aws['played'],
+            "away_form_last5": sum(a_last5),
+            "away_form_last3": sum(a_last5[-3:]) if len(a_last5) >= 3 else sum(a_last5),
+            "away_form_last2": sum(a_last5[-2:]) if len(a_last5) >= 2 else sum(a_last5),
+            "away_consistency": float(np.std(a_last5)) if len(a_last5) >= 2 else 0.0,
+            "away_draw_rate": aws['draw_count'] / a_played,
+            "away_clean_sheets": aws['clean_sheets'],
+            "away_goals_per_game": aws['goals_scored'] / a_played,
+            "away_conceded_per_game": aws['goals_conceded'] / a_played,
+            "away_avg_goals_last5": float(np.mean(aws['goals_scored_last5'])) if aws['goals_scored_last5'] else 0.0,
+            "away_avg_conceded_last5": float(np.mean(aws['goals_conceded_last5'])) if aws['goals_conceded_last5'] else 0.0,
+            # Poisson feature'lar
+            "pois_home_p0": pois_home_p0,
+            "pois_away_p0": pois_away_p0,
+            "pois_home_p1": pois_home_p1,
+            "pois_away_p1": pois_away_p1,
+            "pois_draw_prob": draw_prob,
+            "expected_total_goals": expected_total,
         })
         
         # --- B) MAÇ SONRASI GÜNCELLEME (UPDATE) ---
@@ -112,13 +228,43 @@ for season_id, season_df in df.groupby("season_id"):
         # Puanları ekle
         team_stats[home]['points'] += h_points_match
         team_stats[away]['points'] += a_points_match
-        
+
+        # Beraberlik sayacı
+        if hg == ag:
+            team_stats[home]['draw_count'] += 1
+            team_stats[away]['draw_count'] += 1
+
+        # Clean sheet
+        if ag == 0:
+            team_stats[home]['clean_sheets'] += 1
+        if hg == 0:
+            team_stats[away]['clean_sheets'] += 1
+
         # Form listesini güncelle (Sadece son 5 maç kalsın)
         team_stats[home]['last_5_points'].append(h_points_match)
         team_stats[away]['last_5_points'].append(a_points_match)
-        
+
         if len(team_stats[home]['last_5_points']) > 5: team_stats[home]['last_5_points'].pop(0)
         if len(team_stats[away]['last_5_points']) > 5: team_stats[away]['last_5_points'].pop(0)
+
+        # Son 5 maç gol istatistikleri
+        team_stats[home]['goals_scored_last5'].append(hg)
+        team_stats[home]['goals_conceded_last5'].append(ag)
+        team_stats[away]['goals_scored_last5'].append(ag)
+        team_stats[away]['goals_conceded_last5'].append(hg)
+
+        if len(team_stats[home]['goals_scored_last5']) > 5: team_stats[home]['goals_scored_last5'].pop(0)
+        if len(team_stats[home]['goals_conceded_last5']) > 5: team_stats[home]['goals_conceded_last5'].pop(0)
+        if len(team_stats[away]['goals_scored_last5']) > 5: team_stats[away]['goals_scored_last5'].pop(0)
+        if len(team_stats[away]['goals_conceded_last5']) > 5: team_stats[away]['goals_conceded_last5'].pop(0)
+
+        # H2H güncelle (sezonlar arası - loop dışındaki dict)
+        h2h_key = get_h2h_key(home, away)
+        if h2h_key not in h2h_history:
+            h2h_history[h2h_key] = []
+        h2h_history[h2h_key].append({'home': home, 'away': away, 'hg': hg, 'ag': ag})
+        if len(h2h_history[h2h_key]) > H2H_WINDOW:
+            h2h_history[h2h_key].pop(0)
 
 
 # Hesaplanan verileri DataFrame yap
@@ -138,6 +284,16 @@ df["home_gd_per_game"] = df["home_goal_diff_pre"] / df["home_played_pre"].replac
 # Away
 df["away_ppg"] = df["away_points_pre"] / df["away_played_pre"].replace(0, 1)
 df["away_gd_per_game"] = df["away_goal_diff_pre"] / df["away_played_pre"].replace(0, 1)
+
+# --- 4b. TÜRETILMIŞ FEATURE'LAR ---
+# PPG farkı (elo_diff gibi ama form bazlı)
+df["ppg_diff"] = df["home_ppg"] - df["away_ppg"]
+
+# ELO farkının mutlak değeri (yakın = beraberlik sinyali)
+df["elo_diff_abs"] = df["elo_diff"].abs()
+
+# Toplam beraberlik oranı (iki takımın ortalama draw rate'i)
+df["combined_draw_rate"] = (df["home_draw_rate"] + df["away_draw_rate"]) / 2
 
 # --- 5. TARGET (HEDEF DEĞİŞKEN) ---
 # XGBoost/LGBM Sınıflandırma için standart format: 0, 1, 2
@@ -168,16 +324,35 @@ df = df[df["season_id"] != 2150]
 # Gereksiz sütunları temizle (Opsiyonel ama dosya boyutunu düşürür)
 cols_to_keep = [
     "fixture_id", "season_id", "date", "home_id", "away_id",
-    "home_elo_before", "away_elo_before", "elo_diff",
-    "home_ppg", "away_ppg", 
+    "home_goals", "away_goals",
+    "home_elo_before", "away_elo_before", "elo_diff", "elo_diff_abs",
+    # H2H
+    "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
+    "h2h_home_win_rate", "h2h_draw_rate",
+    "h2h_home_goals_avg", "h2h_away_goals_avg",
+    "home_ppg", "away_ppg", "ppg_diff",
     "home_gd_per_game", "away_gd_per_game",
     "home_form_last5", "away_form_last5",
+    "home_form_last3", "away_form_last3",
+    "home_form_last2", "away_form_last2",
+    "home_consistency", "away_consistency",
+    "home_draw_rate", "away_draw_rate", "combined_draw_rate",
+    "home_clean_sheets", "away_clean_sheets",
+    "home_goals_per_game", "away_goals_per_game",
+    "home_conceded_per_game", "away_conceded_per_game",
+    "home_avg_goals_last5", "away_avg_goals_last5",
+    "home_avg_conceded_last5", "away_avg_conceded_last5",
+    "pois_home_p0", "pois_away_p0",
+    "pois_home_p1", "pois_away_p1",
+    "pois_draw_prob", "expected_total_goals",
     "target_class"
 ]
 # Eğer tüm sütunlar kalsın istiyorsanız alttaki satırı silin
 df = df[cols_to_keep]
 
 print(f"Dataset hazır. Satır sayısı: {len(df)}")
+print(f"Feature sayısı: {len(cols_to_keep) - 8}")  # fixture_id, season_id, date, teams, goals, target çıkar
+print(f"Sınıf dağılımı:\n{df['target_class'].value_counts().sort_index()}")
 print(df.head())
 
 df.to_parquet(OUTPUT_PATH, index=False)

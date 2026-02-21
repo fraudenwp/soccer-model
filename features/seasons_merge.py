@@ -1,8 +1,17 @@
 import glob, os
 import pandas as pd
+from pathlib import Path
+
 cols = ["season_id", "fixture_id", "date", "home_id", "away_id", "home_goals", "away_goals"]
+
+# Relative path kullan (proje kök dizinine göre)
+SEASONAL_DIR = Path(__file__).parent.parent / "data" / "sportmonks" / "seasonal_processed"
+OUTPUT_PATH = Path(__file__).parent.parent / "data" / "sportmonks" / "seasons_merged.parquet"
+
 # Returns a dataframe that contains all of the directory's parquet files
-def combine_directory_of_parquet(directory=r'C:\Users\mutu\Desktop\soccer\data\sportmonks\seasonal_processed\**.parquet', recursive=True, columns=[]):
+def combine_directory_of_parquet(directory=None, recursive=True, columns=[]):
+    if directory is None:
+        directory = str(SEASONAL_DIR / "**.parquet")
 
     # Create an empty dataframe to hold our combined data
     merged_df = pd.DataFrame(columns=columns)
@@ -30,4 +39,5 @@ def combine_directory_of_parquet(directory=r'C:\Users\mutu\Desktop\soccer\data\s
     return merged_df
 
 df = combine_directory_of_parquet(columns=cols)
-df.to_parquet("data/sportmonks/seasons_merged.parquet")
+df.to_parquet(str(OUTPUT_PATH), index=False)
+print(f"Merged {len(df)} matches → {OUTPUT_PATH}")

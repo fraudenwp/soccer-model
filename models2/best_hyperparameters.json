@@ -1,0 +1,35 @@
+{
+  "result_model": {
+    "max_depth": "4",
+    "learning_rate": 0.02,
+    "subsample": 0.75,
+    "colsample_bytree": 0.7,
+    "min_child_weight": "5",
+    "gamma": 0.3,
+    "reg_lambda": 2.0
+  },
+  "home_goals_model": {
+    "max_depth": "4",
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.7,
+    "min_child_weight": "7",
+    "reg_lambda": 1.0
+  },
+  "away_goals_model": {
+    "max_depth": "5",
+    "learning_rate": 0.01,
+    "subsample": 0.8,
+    "colsample_bytree": 0.7,
+    "min_child_weight": "3",
+    "reg_lambda": 1.0
+  },
+  "over25_model": {
+    "max_depth": "4",
+    "learning_rate": 0.02,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": "5",
+    "reg_lambda": 1.0
+  }
+}
