@@ -25,11 +25,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.config import ELO_PATH, MODELS_DIR, SEASON_PATH, TEAMS_PATH
+from app.config import ELO_PATH, MODELS_DIR, SEASON_PATH, SEASONS_DIR, TEAMS_PATH
 from app.routes import health, predict, teams
 from app.state import state
-from app.utils.features import build_rolling_stats
-from app.utils.loaders import load_elo_data, load_models, load_season_data, load_teams_registry
+from app.utils.features import build_h2h_history, build_rolling_stats
+from app.utils.loaders import load_all_seasons, load_elo_data, load_models, load_season_data, load_teams_registry
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 logging.basicConfig(level=logging.INFO)
@@ -52,14 +52,20 @@ async def lifespan(app: FastAPI):
     elo_df = load_elo_data(ELO_PATH)
     season_df = load_season_data(SEASON_PATH)
 
+    # Build H2H history from all past seasons + current season
+    past_seasons = load_all_seasons(SEASONS_DIR)
+    h2h_history = build_h2h_history(past_seasons + [season_df])
+
     state["elo_df"] = elo_df
     state["rolling_stats"] = build_rolling_stats(season_df)
+    state["h2h_history"] = h2h_history
     state["team_registry"] = load_teams_registry(TEAMS_PATH, elo_df)
 
     logger.info(
-        "Application startup complete. %d teams active, %d rolling stats entries.",
+        "Application startup complete. %d teams active, %d rolling stats entries, %d H2H pairs.",
         len(state.get("team_registry", [])),
         len(state.get("rolling_stats", [])),
+        len(state.get("h2h_history", {})),
     )
 
     yield  # ── application runs here ──

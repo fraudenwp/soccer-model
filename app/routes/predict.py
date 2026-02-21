@@ -28,15 +28,27 @@ FEATURES = [
     "pois_home_p0", "pois_away_p0",
     "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
+    # H2H
+    "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
+    "h2h_home_win_rate", "h2h_draw_rate",
+    "h2h_home_goals_avg", "h2h_away_goals_avg",
 ]
 
-# Goals modeli draw-related feature'lar olmadan eğitildi
+# Goals modeli draw-related feature'lar olmadan egitildi
 GOALS_FEATURES = [
     f for f in FEATURES
-    if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate", "pois_draw_prob")
+    if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate",
+                 "pois_draw_prob", "h2h_draws", "h2h_draw_rate", "h2h_home_win_rate")
 ]
 
-# Draw bias (model config'den yükle)
+# Over/Under modeli draw_rate'siz ama pois_draw_prob'lu egitildi
+OVER_FEATURES = [
+    f for f in FEATURES
+    if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate",
+                 "h2h_draws", "h2h_draw_rate", "h2h_home_win_rate")
+]
+
+# Draw bias (model config'den yukle)
 _config_path = Path(__file__).parent.parent.parent / "models2" / "result_model_config.json"
 DRAW_BIAS = 0.0
 if _config_path.exists():
@@ -66,10 +78,11 @@ def predict(request: PredictRequest):
         away_team_id=request.away_team_id,
         elo_df=state["elo_df"],
         rolling_stats=state["rolling_stats"],
+        h2h_history=state["h2h_history"],
         features=FEATURES,
     )
 
-    # ── Model inference ──
+    # -- Model inference --
     result_proba = state["result_model"].predict_proba(X)[0].copy()
 
     # Apply draw bias for calibrated predictions
@@ -85,9 +98,7 @@ def predict(request: PredictRequest):
     home_goals_pred = float(state["home_goals_model"].predict(X_goals)[0])
     away_goals_pred = float(state["away_goals_model"].predict(X_goals)[0])
 
-    # Over/Under modeli draw_rate'siz ama pois_draw_prob'lu eğitildi
-    over_features = [f for f in FEATURES if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate")]
-    p_over_2_5 = float(state["over25_model"].predict_proba(X[over_features])[0][1])
+    p_over_2_5 = float(state["over25_model"].predict_proba(X[OVER_FEATURES])[0][1])
 
     return PredictResponse(
         home_team_id=request.home_team_id,

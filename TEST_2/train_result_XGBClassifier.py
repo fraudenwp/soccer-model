@@ -31,6 +31,10 @@ FEATURES = [
     "pois_home_p0", "pois_away_p0",
     "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
+    # H2H (Head-to-Head)
+    "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
+    "h2h_home_win_rate", "h2h_draw_rate",
+    "h2h_home_goals_avg", "h2h_away_goals_avg",
 ]
 TARGET = "target_class"
 
@@ -55,13 +59,12 @@ model = XGBClassifier(
     objective="multi:softprob",
     num_class=3,
     n_estimators=2000,
-    max_depth=5,
+    max_depth=4,
     learning_rate=0.02,
     gamma=0.3,
     min_child_weight=5,
-    subsample=0.85,
-    colsample_bytree=0.8,
-    colsample_bylevel=0.8,
+    subsample=0.75,
+    colsample_bytree=0.7,
     reg_alpha=0.05,
     reg_lambda=2.0,
     early_stopping_rounds=100,
@@ -98,7 +101,7 @@ print(f"Log Loss: {log_loss(y_test, y_proba):.4f}")
 # draw_bias: draw olasılığına eklenen bonus (0.04-0.08 arası optimal)
 best_f1 = 0
 best_bias = 0
-for bias in np.arange(0.02, 0.12, 0.01):
+for bias in np.arange(0.00, 0.12, 0.01):
     adjusted = y_proba.copy()
     adjusted[:, 1] += bias  # Draw sınıfına bias ekle
     adjusted = adjusted / adjusted.sum(axis=1, keepdims=True)  # Normalize

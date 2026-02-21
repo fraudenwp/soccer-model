@@ -26,14 +26,11 @@ COPY app/ ./app/
 COPY models2/ ./models2/
 
 # ── Data Files ───────────────────────────────────────────────────────────────
-# Only copy the three files the API actually reads at runtime.
-# Do NOT copy the full data/ tree — it contains large historical parquet files
-# (20+ season files) that are only needed for training, not prediction.
 COPY data/current_elo.parquet ./data/current_elo.parquet
 COPY data/teams_all.json ./data/teams_all.json
 COPY data/form/recent_form.parquet ./data/form/recent_form.parquet
-COPY data/sportmonks/seasonal_processed/season_2025_2026_matches.parquet \
-     ./data/sportmonks/seasonal_processed/season_2025_2026_matches.parquet
+# All season files needed for H2H history computation
+COPY data/sportmonks/seasonal_processed/ ./data/sportmonks/seasonal_processed/
 
 # ── Runtime Configuration ────────────────────────────────────────────────────
 # Run as non-root user for security hardening.

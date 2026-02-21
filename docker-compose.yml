@@ -14,11 +14,10 @@ services:
       # XGBoost thread count. Explicit to avoid nproc detection issues in containers.
       - OMP_NUM_THREADS=2
     volumes:
-      # Optional: mount live data files so you can update parquet files without
-      # rebuilding the image. Comment out in production for immutable deployments.
+      # Mount live data files so you can update without rebuilding the image.
       - ./data/current_elo.parquet:/app/data/current_elo.parquet:ro
       - ./data/form/recent_form.parquet:/app/data/form/recent_form.parquet:ro
-      - ./data/sportmonks/seasonal_processed/season_2025_2026_matches.parquet:/app/data/sportmonks/seasonal_processed/season_2025_2026_matches.parquet:ro
+      - ./data/sportmonks/seasonal_processed:/app/data/sportmonks/seasonal_processed:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s

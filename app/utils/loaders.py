@@ -35,6 +35,18 @@ def load_season_data(season_path: Path) -> pd.DataFrame:
     return pd.read_parquet(season_path)
 
 
+def load_all_seasons(seasons_dir: Path, exclude_current: str = "season_2025_2026") -> list[pd.DataFrame]:
+    """Load all historical season parquet files for H2H computation."""
+    season_files = sorted(seasons_dir.glob("season_*_matches.parquet"))
+    dfs = []
+    for f in season_files:
+        if exclude_current and exclude_current in f.name:
+            continue
+        dfs.append(pd.read_parquet(f))
+    logger.info("Loaded %d historical seasons for H2H from %s.", len(dfs), seasons_dir)
+    return dfs
+
+
 def load_teams_registry(teams_path: Path, elo_df: pd.DataFrame) -> list[dict]:
     """
     Build team registry from teams_all.json and active ELO data.
