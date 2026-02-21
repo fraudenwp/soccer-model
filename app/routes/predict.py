@@ -1,5 +1,9 @@
 """Match prediction endpoint."""
 
+import json
+from pathlib import Path
+
+import numpy as np
 from fastapi import APIRouter, HTTPException
 
 from app.models.schemas import PredictRequest, PredictResponse
@@ -9,14 +13,35 @@ from app.utils.features import assemble_features
 router = APIRouter(tags=["Prediction"])
 
 FEATURES = [
-    "elo_diff",
-    "home_ppg",
-    "away_ppg",
-    "home_gd_per_game",
-    "away_gd_per_game",
-    "home_form_last5",
-    "away_form_last5",
+    "elo_diff", "elo_diff_abs", "ppg_diff",
+    "home_ppg", "away_ppg",
+    "home_gd_per_game", "away_gd_per_game",
+    "home_form_last5", "away_form_last5",
+    "home_form_last3", "away_form_last3",
+    "home_form_last2", "away_form_last2",
+    "home_consistency", "away_consistency",
+    "home_draw_rate", "away_draw_rate", "combined_draw_rate",
+    "home_goals_per_game", "away_goals_per_game",
+    "home_conceded_per_game", "away_conceded_per_game",
+    "home_avg_goals_last5", "away_avg_goals_last5",
+    "home_avg_conceded_last5", "away_avg_conceded_last5",
+    "pois_home_p0", "pois_away_p0",
+    "pois_home_p1", "pois_away_p1",
+    "pois_draw_prob", "expected_total_goals",
 ]
+
+# Goals modeli draw-related feature'lar olmadan eğitildi
+GOALS_FEATURES = [
+    f for f in FEATURES
+    if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate", "pois_draw_prob")
+]
+
+# Draw bias (model config'den yükle)
+_config_path = Path(__file__).parent.parent.parent / "models2" / "result_model_config.json"
+DRAW_BIAS = 0.0
+if _config_path.exists():
+    with open(_config_path) as f:
+        DRAW_BIAS = json.load(f).get("draw_bias", 0.0)
 
 
 @router.post("/predict", response_model=PredictResponse)
@@ -35,7 +60,7 @@ def predict(request: PredictRequest):
             detail="home_team_id and away_team_id must be different."
         )
 
-    # Build feature vector (raises 404/422 on unknown/unplayed teams)
+    # Build feature vector
     X = assemble_features(
         home_team_id=request.home_team_id,
         away_team_id=request.away_team_id,
@@ -44,20 +69,25 @@ def predict(request: PredictRequest):
         features=FEATURES,
     )
 
-    # ── Model inference ───────────────────────────────────────────────────────
-    # result_model: XGBClassifier, predict_proba returns [p_away, p_draw, p_home]
-    # Class mapping: 0=Away Win, 1=Draw, 2=Home Win
-    result_proba = state["result_model"].predict_proba(X)[0]
+    # ── Model inference ──
+    result_proba = state["result_model"].predict_proba(X)[0].copy()
+
+    # Apply draw bias for calibrated predictions
+    if DRAW_BIAS > 0:
+        result_proba[1] += DRAW_BIAS
+        result_proba = result_proba / result_proba.sum()
+
     p_away_win = float(result_proba[0])
     p_draw     = float(result_proba[1])
     p_home_win = float(result_proba[2])
 
-    # home_goals_model / away_goals_model: XGBRegressor with Poisson objective
-    home_goals_pred = float(state["home_goals_model"].predict(X)[0])
-    away_goals_pred = float(state["away_goals_model"].predict(X)[0])
+    X_goals = X[GOALS_FEATURES]
+    home_goals_pred = float(state["home_goals_model"].predict(X_goals)[0])
+    away_goals_pred = float(state["away_goals_model"].predict(X_goals)[0])
 
-    # over25_model: XGBClassifier, predict_proba[:,1] = P(over 2.5)
-    p_over_2_5 = float(state["over25_model"].predict_proba(X)[0][1])
+    # Over/Under modeli draw_rate'siz ama pois_draw_prob'lu eğitildi
+    over_features = [f for f in FEATURES if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate")]
+    p_over_2_5 = float(state["over25_model"].predict_proba(X[over_features])[0][1])
 
     return PredictResponse(
         home_team_id=request.home_team_id,
