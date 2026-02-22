@@ -1,172 +1,150 @@
-# ⚠️ Eksik Olan Özellikler (Missing Features)
+# ⚠️ Feature Durumu — Eklenen ve Eksik Özellikler
 
-Şu anda **sadece 7 feature** kullanılıyor. Aşağıdakiler **eksik** ve tahmin kalitesini düşürüyor:
-
-## 🔴 Kritik Eksikler
-
-### 1. **Momentum Features** (Son 2-3 maç performansı)
-```python
-# Şu anda: Son 5 maçın puan toplamı (0-15)
-# EKSİK: Son 2 maçın ortalama puanı (0-3)
-# EKSİK: Son 3 maçın ortalama puanı (0-3)
-```
-**Neden önemli?** Takımın son 2 maçtaki form daha güçlü sinyal
-- Son 5 maçta iyi, son 2 maçta kötü → Düşüş trendi
-- Son 5 maçta orta, son 2 maçta mükemmel → Yükseliş trendi
-
-**Beklenen katkı:** +2-4% accuracy
+> **Son Güncelleme:** Şubat 2026 — 40 feature aktif, 2 feature eksik kaldı.
 
 ---
 
-### 2. **Consistency (Volatilite)**
-```python
-# EKSİK: Son 5 maçtaki puan dağılımının std dev'i
-# Örnek: [3,3,3,3,3] vs [0,3,0,3,3] → aynı toplam (15), çok farklı tutarlılık
-```
-**Neden önemli?** Tutarlı takımlar daha tahmin edilebilir
-- Yüksek consistency → Daha stabil sonuç
-- Düşük consistency → Volatil, belirsiz maçlar
+## ✅ Eklenen Özellikler (Phase 1'de tamamlandı)
 
-**Beklenen katkı:** +1-2% accuracy
+### 1. ✅ Momentum Features (last2 / last3)
+```python
+home_form_last2, home_form_last3  # Son 2/3 maçtaki puan toplamı
+away_form_last2, away_form_last3
+```
+**Etki:** Son 2 maçlık form, trend değişimlerini yakalıyor.
+- `home_form_last2` feature importance'da top 5'te (%2.7)
+
+### 2. ✅ Consistency (Volatilite)
+```python
+home_consistency  # Son 5 maçtaki puan std dev
+away_consistency
+```
+**Etki:** Tutarlı takımlar daha tahmin edilebilir. [3,3,3,3,3] vs [0,3,0,3,3] ayrımı.
+
+### 3. ✅ Head-to-Head History
+```python
+h2h_matches, h2h_home_wins, h2h_away_wins, h2h_draws
+h2h_home_win_rate, h2h_draw_rate
+h2h_home_goals_avg, h2h_away_goals_avg
+```
+**Etki:** Son 10 karşılaşma (cross-season). `h2h_away_wins` Over 2.5 modelinde top 5.
+
+### 4. ✅ Poisson Features
+```python
+pois_home_p0, pois_home_p1              # P(ev sahibi 0/1 gol atar)
+pois_away_p0, pois_away_p1              # P(deplasman 0/1 gol atar)
+pois_draw_prob                          # Σ P(home=k) × P(away=k)
+expected_total_goals                    # home_avg + away_avg
+```
+**Etki:** Loop içinde hesaplanır (point-in-time). `pois_home_p1` Over 2.5'te top 5.
+
+### 5. ✅ Gol İstatistikleri (Genişletilmiş)
+```python
+home/away_goals_per_game                # Maç başına atılan gol
+home/away_conceded_per_game             # Maç başına yenilen gol  
+home/away_avg_goals_last5               # Son 5 maç ortalama atılan
+home/away_avg_conceded_last5            # Son 5 maç ortalama yenilen
+```
+**Etki:** Hem saldırı hem savunma göstergeleri. `home_avg_conceded` away goals modelinde top 5.
+
+### 6. ✅ Beraberlik Oranları
+```python
+home_draw_rate, away_draw_rate          # Takım bazlı beraberlik oranı
+combined_draw_rate                      # İki takımın ortalama beraberlik oranı
+```
+**Etki:** Draw prediction için doğrudan sinyal.
+
+### 7. ✅ Dinamik K-Factor ELO
+```python
+# 1 gol fark: K=20, 2 gol fark: K=30, 3+ gol fark: K=35+
+# Sezon başı mean reversion: %25 → 1500
+```
+**Etki:** Büyük sonuçlar ELO'yu daha fazla güncelliyor.
 
 ---
 
-### 3. **Home/Away Split Stats**
-```python
-# Şu anda: Ev sahibi PPG = sezonun ortalaması
-# EKSİK: Ev sahibi evde oynadığı maçların ortalaması (ev avantajı)
-# EKSİK: Deplasman deplaslanda oynadığı maçların ortalaması
+## ❌ Hala Eksik Olan Özellikler
 
-# Örnek: Takım genel 2.5 PPG ama:
-#        - Evde 3.0 PPG (güçlü ev sahibi)
-#        - Deplaslanda 2.0 PPG (zayıf deplasman)
-```
-**Neden önemli?** Ev avantajı 0.5-1.0 puan fark oluşturuyor
-
-**Beklenen katkı:** +2-3% accuracy
-
----
-
-### 4. **Head-to-Head History**
-```python
-# EKSİK: Son 5 maçta iki takım arasında kim kazandı?
-# EKSİK: Ev sahibi vs Deplasman H2H istatistikleri
-# EKSİK: Ortalama H2H skoru
-```
-**Neden önemli?** Bazı takım çiftleri tarihten yazılı gibidir
-- Fenerbahçe, Galatasaray'ı sürekli yener (psikolojik)
-- Konyaspor, büyük takımlara hep sıkıntı verir
-
-**Beklenen katkı:** +1-2% accuracy
-
----
-
-### 5. **Poisson Features** (Kod'da var ama kullanılmıyor!)
-```python
-# EKSİK: Goal probability distributions
-# P(0 goals), P(1 goal), P(2 goals), P(3+ goals)
-#
-# Hesaplama:
-# from scipy.stats import poisson
-# lambda = avg_goals_last_5_matches
-# pois_0 = poisson.pmf(0, lambda)  # 0 gol olasılığı
-# pois_1 = poisson.pmf(1, lambda)  # 1 gol olasılığı
-```
-**Neden önemli?** Gol sayısı Poisson dağılımı izliyor → doğru matematiksel model
-
-**Beklenen katkı:** +3-5% (özellikle Over/Under'da)
-
----
-
-## 🟡 Orta Önemli Eksikler
-
-### 6. **Fixture Congestion** (Maçlar arası gün sayısı)
+### 1. **Fixture Congestion** (Maçlar arası gün sayısı)
 ```python
 # EKSİK: Son maçtan kaç gün geçti?
-# Örnek: 3 gün arayla maç → yorgun takım
-#        7 gün arayla maç → dinç takım
+home_days_since_last = (current_date - last_match_date).days
+away_days_since_last = ...
 ```
-**Beklenen katkı:** +1-1.5% accuracy
+**Neden önemli?** 3 gün arayla maç → yorgun takım, 7+ gün → dinç takım
+**Beklenen katkı:** +0.5-1% accuracy
+**Zorluk:** 🟢 Kolay (5 satır kod)
+**Veri durumu:** Mevcut fixture date'lerden hesaplanabilir
+
+### 2. **Home/Away Split İstatistikleri**
+```python
+# EKSİK: Ev/deplasman bazlı performans ayrımı
+home_ppg_at_home    # Sadece ev maçlarındaki PPG
+away_ppg_at_away    # Sadece deplasman maçlarındaki PPG
+home_gd_at_home     # Sadece ev maçlarındaki gol farkı
+away_gd_at_away     # Sadece deplasman maçlarındaki gol farkı
+```
+**Neden önemli?** Bazı takımlar evde çok güçlü ama deplasanda zayıf
+**Beklenen katkı:** +1-2% accuracy
+**Zorluk:** 🟢 Kolay (20 satır kod)
+**Veri durumu:** Mevcut veriden hesaplanabilir
 
 ---
 
-### 7. **Win/Draw/Loss Streaks**
+## 🔵 Veri Eksikleri (API/Dış Kaynak Gerektirenler)
+
+### 3. **Injury / Suspension Data** (Sakatlık / Ceza)
 ```python
-# EKSİK: Son 3 maçta ardarda kaç galibiyeti?
-# EKSİK: Kaç maçtır hareket (win+draw)?
-# Örnek: 3 maçlık galibiyet serisi vs 3 maçlık mağlubiyet serisi
+# EKSİK: Hangi oyuncular oynayamıyor?
+# Key player yokluğu gol sayısını düşürebilir
+```
+**Beklenen katkı:** +3-5% accuracy
+**Durum:** SportMonks free plan'de yok
+**Öneri:** Model yerine agent layer'da kullanılmalı (gerçek zamanlı bilgi)
+
+### 4. **xG (Expected Goals) / Shot Data**
+```python
+# EKSİK: Maç başına beklenen gol, şut sayısı, şut isabet oranı
+```
+**Beklenen katkı:** +2-3% accuracy
+**Durum:** Veri kaynağı mevcut değil
+
+### 5. **Weather Data** (Hava Durumu)
+```python
+# EKSİK: Yağmur, sıcaklık, rüzgar
 ```
 **Beklenen katkı:** +0.5-1% accuracy
+**Durum:** API entegrasyonu gerekir, ROI düşük
 
 ---
 
-### 8. **Clean Sheets** (Gol yemeyen maçlar)
-```python
-# EKSİK: Son 5 maçta kaç kez gol yemedi?
-# Defense gücünü gösterir
-```
-**Beklenen katkı:** +0.5-1% accuracy
+## 📊 Özet Tablo
+
+| Feature | Durum | Katkı | Efor |
+|---------|-------|-------|------|
+| Momentum (last2/3) | ✅ Eklendi | +2-4% | — |
+| Consistency (std dev) | ✅ Eklendi | +1-2% | — |
+| H2H History (8 feat) | ✅ Eklendi | +1-2% | — |
+| Poisson (6 feat) | ✅ Eklendi | +3-5% | — |
+| Gol istatistik (8 feat) | ✅ Eklendi | +2-3% | — |
+| Beraberlik oranı (3 feat) | ✅ Eklendi | +1% | — |
+| ELO dinamik K | ✅ Eklendi | +1% | — |
+| Fixture congestion | ❌ Eksik | +0.5-1% | 🟢 2h |
+| Home/Away split | ❌ Eksik | +1-2% | 🟢 3h |
+| Sakatlık verisi | ❌ Eksik | +3-5% | 🔴 20h |
+| xG / Shot data | ❌ Eksik | +2-3% | 🔴 Veri yok |
+| Hava durumu | ❌ Eksik | +0.5-1% | 🟡 API gerekli |
 
 ---
 
-## 🔵 Veri Eksikleri (API'de yok)
+## 🎯 Sonraki Adım
 
-### 9. **Injury Data** (Yaralanmış oyuncular)
-```python
-# EKSİK: Şu an hangi oyuncular yaralanmış?
-# Yıldız oyuncu yoksa gol sayısı düşebilir
-# ❌ SportMonks API'de free plan'de yok
-```
+**Kolay kazanımlar (5 saat):**
+1. Fixture congestion ekle (2h)
+2. Home/Away split stats ekle (3h)
 
----
+**Beklenen toplam katkı:** +1.5-3% accuracy
 
-### 10. **Weather Data** (Hava durumu)
-```python
-# EKSİK: Maç günündeki hava koşulları
-# Yağmur → gol sayısı azalıyor
-# Çok sıcak → temposu düşen takımlar
-# ❌ API entegrasyonu gerekir
-```
-
----
-
-### 11. **Player Form** (Oyuncu performansı)
-```python
-# EKSİK: Takımın yıldız oyuncularının son form'u
-# Örnek: Ronaldo iyi formdaysa gol artar
-# ❌ Veri kaynağı yok
-```
-
----
-
-## 📊 Özet: Ekleyebileceklerimiz (Kolaydan Zora)
-
-| Feature | Güçlük | Katkı | Kod Satırı |
-|---------|--------|-------|-----------|
-| Momentum (last 2-3) | 🟢 Kolay | +2-4% | 10 |
-| Consistency | 🟢 Kolay | +1-2% | 5 |
-| Home/Away split | 🟡 Orta | +2-3% | 20 |
-| Poisson features | 🟡 Orta | +3-5% | 15 |
-| H2H history | 🟡 Orta | +1-2% | 25 |
-| Fixture congestion | 🟢 Kolay | +1-1.5% | 5 |
-| Streaks | 🟡 Orta | +0.5-1% | 15 |
-| Clean sheets | 🟢 Kolay | +0.5-1% | 5 |
-
----
-
-## 🎯 Quick Win (2 saat)
-
-Kolay 3 feature'ı hemen ekle:
-1. **Momentum (last 2)** → 10 satır kod
-2. **Consistency (std dev)** → 5 satır kod
-3. **Fixture congestion** → 5 satır kod
-
-**Beklenen toplam katkı:** +4-6.5% accuracy (kolayca!)
-
----
-
-## 📈 Toplam Potansiyel
-
-Hepsini eklersan: **+15-25% accuracy improvement**
-
-Ama API/veri kısıtlamalarından biraz 5-10% ile yeterli olur.
+**Veri bağımlı (uzun vadeli):**
+3. Injury agent layer tasarla
+4. xG verisi araştır (understat, fbref scraping)

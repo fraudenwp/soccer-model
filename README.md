@@ -1,141 +1,110 @@
 # ⚽ Futbol Maçı Tahmin Modeli - Docker API
 
-Bu proje, **XGBoost** makine öğrenmesi algoritması kullanarak Türkiye Süper Lig'in maç sonuçlarını, gol sayılarını ve over/under tahminlerini yapan bir **FastAPI REST servisidir**.
+**XGBoost** tabanlı, **40 feature** kullanan Türkiye Süper Lig maç tahmin sistemi. 20 sezon verisiyle (2005/06 – 2025/26) eğitilmiş 4 bağımsız model, **FastAPI REST servisi** olarak sunulmaktadır.
 
-## 🚀 Hızlı Başlangıç (Docker ile)
+---
 
-### Gereksinimler
-- **Docker**: 20.10+
-- **Docker Compose**: 2.0+
-- **Port 8000**: Kullanılabilir olmalı
+## 🚀 Hızlı Başlangıç
 
-### Çalıştırma (1 komut!)
-
+### Docker ile
 ```bash
 docker-compose up --build
+# Swagger UI: http://localhost:8000/docs
 ```
 
-Sadece bu! Container otomatik olarak:
-- ✅ Tüm Python bağımlılıkları yükler
-- ✅ 4 XGBoost modelini bellekle yükler
-- ✅ Veri dosyalarını başlatır
-- ✅ FastAPI sunucusunu başlatır (port 8000)
-
-### API'yi Test Etme
-
+### Docker olmadan (Python 3.11+)
 ```bash
-# Health Check
-curl http://localhost:8000/health
-
-# Takımları Listele (18 Süper Lig takımı)
-curl http://localhost:8000/teams
-
-# Tahmin Yap: Galatasaray (34) vs Fenerbahçe (88)
-curl -X POST http://localhost:8000/predict \
-  -H "Content-Type: application/json" \
-  -d '{"home_team_id": 34, "away_team_id": 88}'
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
-
-### Interactive Swagger UI
-
-Tarayıcıda aç:
-```
-http://localhost:8000/docs
-```
-
-Burada tüm endpoint'leri test edebilirsin!
 
 ---
 
 ## 📊 API Endpoint'leri
 
-### 1️⃣ GET `/health` - Sistem Sağlığı
+### `GET /health`
 ```json
-{
-  "status": "ok",
-  "models_loaded": true,
-  "active_teams": 18
-}
+{"status": "ok", "models_loaded": true, "active_teams": 18}
 ```
 
-### 2️⃣ GET `/teams` - Takım Listesi
-Tahmin yapılabilen 18 Süper Lig takımını döner:
-```json
-{
-  "count": 18,
-  "teams": [
-    {"team_id": 34, "name": "galatasaray"},
-    {"team_id": 88, "name": "fenerbahçe"},
-    {"team_id": 554, "name": "beşiktaş"},
-    ...
-  ]
-}
-```
+### `GET /teams`
+Tahmin yapılabilen 18 Süper Lig takımını döner.
 
-### 3️⃣ POST `/predict` - Maç Tahmini
-**Input:**
+### `POST /predict`
 ```json
-{
-  "home_team_id": 34,
-  "away_team_id": 88
-}
-```
+// Request
+{"home_team_id": 34, "away_team_id": 88}
 
-**Output:**
-```json
+// Response
 {
   "home_team_id": 34,
   "away_team_id": 88,
-  "p_home_win": 0.3357,      // Ev sahibi kazanma olasılığı
-  "p_draw": 0.3407,            // Beraberlik olasılığı
-  "p_away_win": 0.3237,        // Deplasman kazanma olasılığı
-  "home_goals": 1.62,          // Tahmini ev sahibi golü
-  "away_goals": 0.95,          // Tahmini deplasman golü
-  "p_over_2_5": 0.4251,        // Toplam gol > 2.5 olasılığı
-  "features_used": {
-    "elo_diff": 44.14,
-    "home_ppg": 2.45,
-    "away_ppg": 2.3,
-    ...
-  }
+  "p_home_win": 0.3812,
+  "p_draw": 0.3162,
+  "p_away_win": 0.3026,
+  "home_goals": 2.11,
+  "away_goals": 0.83,
+  "p_over_2_5": 0.607,
+  "features_used": { "elo_diff": 406.13, "ppg_diff": 1.45, ... }
 }
 ```
 
----
-
-## 🧠 Modeller Nedir?
-
-4 independent XGBoost modeli eğitilmiştir:
-
-| Model | Hedef | Çıktı |
-|-------|-------|--------|
-| **result_model** | Maç sonucu | 0=Deplasman, 1=Beraberlik, 2=Ev Sahibi |
-| **home_goals_model** | Ev sahibi gol | Sayı (0.0 - 5.0) - Poisson regresyon |
-| **away_goals_model** | Deplasman gol | Sayı (0.0 - 5.0) - Poisson regresyon |
-| **over25_model** | Over/Under 2.5 | 0=Under, 1=Over |
-
-### Veri Kaynağı
-- **20+ sezon** futbol verisi (2005/06 - 2025/26)
-- **SportMonks API** kullanılarak toplanmıştır
-- **Türkiye Süper Lig** (Lig ID: 600)
+| Status | Açıklama |
+|--------|----------|
+| **200** | Başarılı tahmin |
+| **400** | Aynı takım seçildi |
+| **404** | Takım ID bulunamadı |
+| **422** | Takım hiç maç oynamadı |
 
 ---
 
-## 🔧 Modellerin Kullandığı Features (7 adet)
+## 🧠 Modeller
 
-Her tahmin, takımların **mevcut sezonunun durumuna** göre yapılır:
+4 bağımsız XGBoost modeli:
 
-| Feature | Açıklama |
-|---------|----------|
-| `elo_diff` | Ev sahibi ELO - Deplasman ELO |
-| `home_ppg` | Ev sahibinin ortalama puan/maç (sezon başından) |
-| `away_ppg` | Deplasman takımının ortalama puan/maç |
-| `home_gd_per_game` | Ev sahibinin gol farkı/maç |
-| `away_gd_per_game` | Deplasman takımının gol farkı/maç |
-| `home_form_last5` | Ev sahibinin son 5 maç puan toplamı (0-15) |
-| `away_form_last5` | Deplasman takımının son 5 maç puan toplamı (0-15) |
+| Model | Hedef | Features | Çıktı |
+|-------|-------|----------|-------|
+| **result_model** | Maç sonucu | 40 | P(Away/Draw/Home) |
+| **home_goals_model** | Ev gol | 33 | Poisson regresyon |
+| **away_goals_model** | Dep. gol | 33 | Poisson regresyon |
+| **over25_model** | Over/Under 2.5 | 34 | P(Over 2.5) |
 
-**ELO Nedir?** Takımın güç/zayıflığını dinamik olarak ölçen ve maç sonrası güncellenen bir derecelendirme sistemidir.
+### Model Performansı
+
+| Model | Metrik | Baseline (7 feat) | Güncel (40 feat) | Walk-Forward CV |
+|-------|--------|--------------------|-------------------|-----------------|
+| Result | Accuracy | 0.4707 | **0.5032 (+3.2%)** | 0.4585 ± 0.032 |
+| Result | Log Loss | 1.0575 | **1.0038 (-5.1%)** | 1.0287 ± 0.028 |
+| Over 2.5 | AUC | 0.5731 | **0.5784** | 0.5533 ± 0.031 |
+| Home Goals | MAE | 0.9866 | **0.9780** | 0.9668 ± 0.042 |
+| Away Goals | MAE | 0.8731 | 0.8735 | 0.8465 ± 0.040 |
+
+### Eğitim Verisi
+- **6,319 maç**, 20 sezon (2005/06 – 2025/26)
+- **49 takım** (tarihsel), 18 aktif (güncel sezon)
+- Kronolojik 80/20 split + 15-fold walk-forward CV
+
+---
+
+## 🔧 Feature Seti (40 adet)
+
+| Kategori | Features |
+|----------|----------|
+| **ELO** | `elo_diff`, `elo_diff_abs` |
+| **Performans** | `ppg_diff`, `home_ppg`, `away_ppg`, `home_gd_per_game`, `away_gd_per_game` |
+| **Form (çoklu pencere)** | `home/away_form_last5`, `home/away_form_last3`, `home/away_form_last2` |
+| **Tutarlılık** | `home/away_consistency` (std dev) |
+| **Beraberlik** | `home/away_draw_rate`, `combined_draw_rate` |
+| **Gol istatistikleri** | `home/away_goals_per_game`, `home/away_conceded_per_game` |
+| **Son 5 gol ortalaması** | `home/away_avg_goals_last5`, `home/away_avg_conceded_last5` |
+| **Poisson** | `pois_home_p0`, `pois_away_p0`, `pois_home_p1`, `pois_away_p1`, `pois_draw_prob`, `expected_total_goals` |
+| **H2H** | `h2h_matches`, `h2h_home/away_wins`, `h2h_draws`, `h2h_home_win_rate`, `h2h_draw_rate`, `h2h_home/away_goals_avg` |
+
+### ELO Sistemi
+- **Dinamik K-factor**: K=20 (1 gol fark), K=30 (2 gol), K=35+ (3+ gol)
+- **Sezon başı mean reversion**: Her sezon ELO'lar %25 oranında 1500'e çekilir
+- **Yeni takımlar**: 1400 ile başlar
+- **Ev avantajı**: Training'de +200 ELO home advantage
 
 ---
 
@@ -143,131 +112,108 @@ Her tahmin, takımların **mevcut sezonunun durumuna** göre yapılır:
 
 ```
 soccer-model/
-├── app/
-│   ├── __init__.py
-│   └── main.py                    # FastAPI uygulaması
-├── models2/                       # Eğitilmiş XGBoost modelleri (.pkl)
-│   ├── result_model_xgb.pkl
-│   ├── home_goals_model_xgb.pkl
-│   ├── away_goals_model_xgb.pkl
-│   └── over25_model_xgb.pkl
-├── data/
-│   ├── current_elo.parquet        # Takımların mevcut ELO'su
-│   ├── teams_all.json             # Takım ID ve adları
-│   ├── form/
-│   │   └── recent_form.parquet    # Son 5 maç formu
-│   └── sportmonks/
-│       └── seasonal_processed/
-│           └── season_2025_2026_matches.parquet  # 2025/26 sezonunun maçları
-├── features/                      # Veri işleme scriptleri (eğitim için)
-│   ├── api_seasons.py
-│   ├── match_data.py
-│   ├── training_2.py
+├── app/                           # FastAPI uygulaması
+│   ├── main.py                    # Startup, lifespan, routers
+│   ├── config.py                  # Path konfigürasyonu
+│   ├── state.py                   # Global state dict
+│   ├── models/schemas.py          # Pydantic request/response
+│   ├── routes/
+│   │   ├── health.py              # GET /health
+│   │   ├── teams.py               # GET /teams
+│   │   └── predict.py             # POST /predict
+│   └── utils/
+│       ├── features.py            # Feature assembly (40 feat)
+│       └── loaders.py             # Model & data loaders
+├── features/                      # Veri pipeline scriptleri
+│   ├── elo_update.py              # Dinamik ELO hesaplama
+│   ├── latest_elo.py              # Güncel ELO export
+│   ├── training_2.py              # Rolling feature engineering
+│   ├── merge_datasets.py          # V1+V2 merge
+│   ├── data_validation.py         # Veri kalite kontrol
+│   ├── seasons_merge.py           # Sezon birleştirme
 │   └── ...
-├── Dockerfile                     # Docker imajı tanımı
-├── docker-compose.yml             # Servis konfigürasyonu
-├── requirements.txt               # Python bağımlılıkları (pinned)
-├── requirements.in                # Direktbeağımlılıklar (kaynak)
-├── PROJECT_INTRO.md              # Proje hakkında detaylı bilgi
-└── README.md                      # Bu dosya
+├── models2/                       # Eğitilmiş XGBoost modelleri (.pkl)
+├── data/                          # Parquet/JSON veri dosyaları
+├── analysis/                      # Analiz & karşılaştırma
+│   ├── compare_baseline_vs_improved.py
+│   ├── walk_forward_cv.py
+│   ├── feature_importance.py
+│   └── results/                   # JSON/CSV/PNG çıktılar
+├── tests/                         # Unit & integration testler
+│   ├── test_elo.py                # 17 ELO unit test
+│   └── test_data_validation.py    # 8 veri kalite testi
+├── config.py                      # Merkezi config (paths, params, features)
+├── pipeline.py                    # CLI pipeline orchestrator
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+└── requirements.in
 ```
 
 ---
 
-## 🐳 Docker Detayları
+## 🔄 Pipeline
 
-### Dockerfile Özellikleri
-- **Base Image**: `python:3.11-slim` (minimal boyut)
-- **System**: `libgomp1` (XGBoost OpenMP desteği)
-- **Security**: Non-root user (`appuser`) ile çalışır
-- **Optimization**: Multi-layer caching (requirements ayrı)
+```bash
+# Tüm pipeline'ı çalıştır
+python pipeline.py
 
-### docker-compose.yml Özellikleri
-- **Volume Mounts**: Veri dosyaları live update için mount edilir
-- **Health Check**: `/health` endpoint'i düzenli kontrol edilir
-- **Environment**: `OMP_NUM_THREADS=2` (optimal threading)
-- **Auto Restart**: `unless-stopped` (container kapanırsa yeniden başlar)
+# Belirli adımdan başla
+python pipeline.py --from-step 3
+
+# Sadece belirli bir adım
+python pipeline.py --step 5
+
+# Adımları listele
+python pipeline.py --list
+```
+
+Pipeline adımları: seasons_merge → elo_update → latest_elo → training_2 → merge_datasets → data_validation
 
 ---
 
-## 📡 API Örnekleri
+## 🧪 Testler
 
-### Python Client Örneği
+```bash
+python -m pytest tests/ -v
+# 25 test: 17 ELO + 8 veri validasyon
+```
+
+---
+
+## 📡 Client Örnekleri
+
+### Python
 ```python
 import requests
 
-url = "http://localhost:8000/predict"
-payload = {
-    "home_team_id": 34,    # Galatasaray
-    "away_team_id": 88     # Fenerbahçe
-}
-
-response = requests.post(url, json=payload)
-prediction = response.json()
-
-print(f"Ev Sahibi Kazanma: {prediction['p_home_win']:.2%}")
-print(f"Beraberlik: {prediction['p_draw']:.2%}")
-print(f"Deplasman Kazanma: {prediction['p_away_win']:.2%}")
-print(f"Over 2.5: {prediction['p_over_2_5']:.2%}")
+r = requests.post("http://localhost:8000/predict", json={
+    "home_team_id": 34,  # Galatasaray
+    "away_team_id": 88   # Fenerbahçe
+})
+p = r.json()
+print(f"Ev: {p['p_home_win']:.0%} | Beraberlik: {p['p_draw']:.0%} | Dep: {p['p_away_win']:.0%}")
+print(f"Skor: {p['home_goals']:.1f} - {p['away_goals']:.1f} | Over 2.5: {p['p_over_2_5']:.0%}")
 ```
 
-### JavaScript/Node.js Örneği
+### JavaScript
 ```javascript
-const prediction = await fetch('http://localhost:8000/predict', {
+const r = await fetch('http://localhost:8000/predict', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    home_team_id: 34,
-    away_team_id: 88
-  })
+  body: JSON.stringify({ home_team_id: 34, away_team_id: 88 })
 });
-
-const data = await prediction.json();
-console.log(`Ev Sahibi Kazanma: ${(data.p_home_win * 100).toFixed(2)}%`);
+const data = await r.json();
 ```
 
 ---
 
-## 🔒 Hata Yönetimi
+## 🐳 Docker
 
-| Status | Açıklama |
-|--------|----------|
-| **200** | Başarılı tahmin |
-| **400** | Aynı takım seçildi (ev sahibi ≠ deplasman) |
-| **404** | Takım ID bulunamadı |
-| **422** | Takım hiç maç oynamadı (veri yok) |
-
-### Örnek Hata Yanıtı
-```json
-{
-  "detail": "home_team_id 99999 not found in ELO data."
-}
-```
-
----
-
-## 🛑 Kapatma
-
-```bash
-# Container'ı durdur
-docker-compose down
-
-# Aynı zamanda volume'leri de kaldır
-docker-compose down -v
-```
-
----
-
-## 📚 Daha Fazla Bilgi
-
-Proje hakkında **detaylı bilgi** için: [PROJECT_INTRO.md](PROJECT_INTRO.md)
-
-Orada şunlar bulunur:
-- Veri pipeline'ı nasıl çalışır
-- Feature engineering detayları
-- Model eğitim parametreleri
-- ELO sistemi açıklaması
-- Veri yapısı ve dosyalar
+- **Base Image**: `python:3.11-slim`
+- **Health Check**: `/health` endpoint'i periodik kontrol
+- **Non-root user** ile çalışır
+- **Volume mounts**: Veri dosyaları live update
 
 ---
 
@@ -276,68 +222,13 @@ Orada şunlar bulunur:
 | Bileşen | Minimum | Önerilen |
 |---------|---------|----------|
 | Docker | 20.10 | 27.0+ |
-| Disk | 2 GB | 5 GB |
 | RAM | 2 GB | 4 GB |
-| CPU | 1 core | 2 core |
-| Network | 100 Mbps | 1 Gbps |
+| Disk | 2 GB | 5 GB |
 
----
-
-## 📈 Performans
-
-Tipik yanıt süreleri (lokal çalışıyor):
-- `/health`: < 1ms
-- `/teams`: < 5ms
-- `/predict`: 10-50ms (model çıkarımı)
-
----
-
-## ✅ Checklist - İlk Çalışıştırma
-
-- [ ] Docker ve Docker Compose yüklü
-- [ ] `docker-compose up --build` çalıştırdım
-- [ ] `curl http://localhost:8000/health` 200 OK döndü
-- [ ] `/teams` endpoint'i 18 takımı gösteriyor
-- [ ] `/predict` tahmin yapmayı denedim
-- [ ] http://localhost:8000/docs açıp test ettim
-
----
-
-## 🤝 Yeni Ekip Üyeleri İçin
-
-1. Projeyi clone et
-2. `docker-compose up --build` çalıştır
-3. `curl http://localhost:8000/docs` ziyaret et
-4. [PROJECT_INTRO.md](PROJECT_INTRO.md) oku
-5. API'yi test et (kod örnekleri yukarıda)
-
----
-
-## 📞 Sorunlar Yaşıyorsan?
-
-### Docker Container başlamıyor
-```bash
-docker-compose logs soccer-api
-```
-
-### API yanıt vermiyor
-```bash
-# Container'ın çalışıp çalışmadığını kontrol et
-docker ps | grep soccer
-
-# Health check'i test et
-curl -v http://localhost:8000/health
-```
-
-### Port 8000 başka bir serviste kullanılıyor
-```bash
-# docker-compose.yml'de portu değiştir:
-# ports:
-#   - "8080:8000"  # Dış:İç port
-```
+Yanıt süreleri: `/health` < 1ms, `/predict` 10-50ms
 
 ---
 
 **Son Güncelleme**: Şubat 2026
-**API Versiyonu**: 1.0.0
-**Model Sürümü**: XGBoost 3.2.0
+**Model Sürümü**: v2.0 (40 feature, dinamik ELO)
+**XGBoost**: 3.x
