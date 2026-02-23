@@ -69,6 +69,14 @@ FEATURES_V2 = [
     "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
     "h2h_home_win_rate", "h2h_draw_rate",
     "h2h_home_goals_avg", "h2h_away_goals_avg",
+    # Phase 2: Venue-specific
+    "home_home_ppg", "home_home_gd_per_game",
+    "home_home_goals_per_game", "home_home_conceded_per_game",
+    "away_away_ppg", "away_away_gd_per_game",
+    "away_away_goals_per_game", "away_away_conceded_per_game",
+    "venue_ppg_diff",
+    # Phase 2: Fixture congestion
+    "home_days_rest", "away_days_rest", "rest_diff",
 ]
 
 # ─── Goals modelleri için feature listesi ───
@@ -88,4 +96,12 @@ FEATURES_GOALS = [
     "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
     "h2h_home_goals_avg", "h2h_away_goals_avg",
+    # Phase 2: Venue-specific
+    "home_home_ppg", "home_home_gd_per_game",
+    "home_home_goals_per_game", "home_home_conceded_per_game",
+    "away_away_ppg", "away_away_gd_per_game",
+    "away_away_goals_per_game", "away_away_conceded_per_game",
+    "venue_ppg_diff",
+    # Phase 2: Fixture congestion
+    "home_days_rest", "away_days_rest", "rest_diff",
 ]

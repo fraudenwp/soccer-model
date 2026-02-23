@@ -1,5 +1,22 @@
 # XGBoost Soccer Prediction Model - Comprehensive Improvement Analysis
 
+> **ARŞİV NOTU (Şubat 2026):** Bu dosya Phase 1 öncesinde yazılmıştır. Aşağıdaki önerilerin ~%80'i uygulanmıştır:
+> - ✅ Cross-Validation → 15-fold walk-forward CV (`analysis/walk_forward_cv.py`)
+> - ✅ Feature Expansion → 7 → 40 feature (`features/training_2.py`)
+> - ✅ Feature Importance → 4 model analizi (`analysis/feature_importance.py`)
+> - ✅ Poisson Features → Loop içi, point-in-time hesaplama
+> - ✅ H2H Features → Cross-season son 10 karşılaşma
+> - ✅ Hyperparameter iyileştirme → `config.py` + `TEST_2/train_*.py`
+> - ✅ Evaluation Framework → `TEST_1/models_evaluation.py` + `analysis/compare_baseline_vs_improved.py`
+> - ❌ Ensemble/Stacking → Henüz uygulanmadı (Phase 2)
+> - ❌ LightGBM → Henüz test edilmedi (Phase 2)
+>
+> **Güncel dokümanlar için:** [ANALYSIS_SUMMARY.md](ANALYSIS_SUMMARY.md), [IMPROVEMENTS.md](IMPROVEMENTS.md)
+>
+> **Sonuçlar:** Result Accuracy 0.4707→0.5032 (+3.2%), Log Loss 1.0575→1.0038 (-5.1%)
+
+---
+
 **Analysis Date**: February 2026
 **Model Version**: TEST_2 (Current Production Setup)
 **Analysis Scope**: 4-model ensemble for Turkish Super Lig predictions

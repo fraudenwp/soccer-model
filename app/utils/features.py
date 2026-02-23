@@ -142,6 +142,17 @@ def build_rolling_stats(df_season: pd.DataFrame) -> dict[int, dict]:
                     "clean_sheets": 0,
                     "goals_scored_last5": [],
                     "goals_conceded_last5": [],
+                    # Phase 2: Venue-specific stats
+                    "home_played": 0,
+                    "home_points": 0,
+                    "home_goals_scored": 0,
+                    "home_goals_conceded": 0,
+                    "away_played": 0,
+                    "away_points": 0,
+                    "away_goals_scored": 0,
+                    "away_goals_conceded": 0,
+                    # Phase 2: Fixture congestion
+                    "last_match_date": None,
                 }
 
         hg = int(row["home_goals"])
@@ -176,6 +187,14 @@ def build_rolling_stats(df_season: pd.DataFrame) -> dict[int, dict]:
             s["goals_scored_last5"].pop(0)
         if len(s["goals_conceded_last5"]) > 5:
             s["goals_conceded_last5"].pop(0)
+        # Phase 2: Venue-specific
+        s["home_played"] += 1
+        s["home_points"] += h_pts
+        s["home_goals_scored"] += hg
+        s["home_goals_conceded"] += ag
+        # Phase 2: Last match date
+        match_date = pd.to_datetime(row["date"], format="%Y-%m-%d %H-%M-%S") if isinstance(row["date"], str) else row["date"]
+        s["last_match_date"] = match_date
 
         # Update away
         s = team_stats[away]
@@ -192,6 +211,13 @@ def build_rolling_stats(df_season: pd.DataFrame) -> dict[int, dict]:
             s["goals_scored_last5"].pop(0)
         if len(s["goals_conceded_last5"]) > 5:
             s["goals_conceded_last5"].pop(0)
+        # Phase 2: Venue-specific
+        s["away_played"] += 1
+        s["away_points"] += a_pts
+        s["away_goals_scored"] += ag
+        s["away_goals_conceded"] += hg
+        # Phase 2: Last match date
+        s["last_match_date"] = match_date
 
     return team_stats
 
@@ -215,7 +241,7 @@ def _compute_team_features(stats: dict, prefix: str) -> dict:
     avg_goals_last5 = float(np.mean(gs_last5)) if gs_last5 else 0.0
     avg_conceded_last5 = float(np.mean(gc_last5)) if gc_last5 else 0.0
 
-    return {
+    result = {
         f"{prefix}_ppg": ppg,
         f"{prefix}_gd_per_game": gd_per_game,
         f"{prefix}_form_last5": form_last5,
@@ -229,6 +255,32 @@ def _compute_team_features(stats: dict, prefix: str) -> dict:
         f"{prefix}_avg_goals_last5": avg_goals_last5,
         f"{prefix}_avg_conceded_last5": avg_conceded_last5,
     }
+
+    # Phase 2: Venue-specific features
+    if prefix == "home":
+        hp = max(stats.get("home_played", 0), 1)
+        result["home_home_ppg"] = stats.get("home_points", 0) / hp
+        result["home_home_gd_per_game"] = (stats.get("home_goals_scored", 0) - stats.get("home_goals_conceded", 0)) / hp
+        result["home_home_goals_per_game"] = stats.get("home_goals_scored", 0) / hp
+        result["home_home_conceded_per_game"] = stats.get("home_goals_conceded", 0) / hp
+    elif prefix == "away":
+        ap = max(stats.get("away_played", 0), 1)
+        result["away_away_ppg"] = stats.get("away_points", 0) / ap
+        result["away_away_gd_per_game"] = (stats.get("away_goals_scored", 0) - stats.get("away_goals_conceded", 0)) / ap
+        result["away_away_goals_per_game"] = stats.get("away_goals_scored", 0) / ap
+        result["away_away_conceded_per_game"] = stats.get("away_goals_conceded", 0) / ap
+
+    return result
+
+
+def _days_since_last(stats: dict) -> float:
+    """Calculate days since last match. Returns 14 if no previous match recorded."""
+    last = stats.get("last_match_date")
+    if last is None:
+        return 14.0
+    from datetime import datetime
+    now = datetime.now()
+    return max((now - pd.Timestamp(last)).days, 1)
 
 
 def assemble_features(
@@ -298,6 +350,12 @@ def assemble_features(
         "pois_draw_prob": float(pois_draw),
         "expected_total_goals": home_exp + away_exp,
         **h2h_feats,
+        # Phase 2: Venue PPG diff
+        "venue_ppg_diff": home_feats.get("home_home_ppg", 0.0) - away_feats.get("away_away_ppg", 0.0),
+        # Phase 2: Fixture congestion (days since last match)
+        "home_days_rest": _days_since_last(home_stats),
+        "away_days_rest": _days_since_last(away_stats),
+        "rest_diff": _days_since_last(home_stats) - _days_since_last(away_stats),
     }
 
     return pd.DataFrame([feature_vector], columns=features)

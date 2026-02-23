@@ -1,295 +1,146 @@
-# Quick Reference - 1-Page Model Improvement Summary
+# Quick Reference - Model Durum ve Performans Özeti
 
-## Current State
+> **Son Güncelleme:** Şubat 2026 — Phase 3 devam ediyor (feature pruning + SHAP + benchmark tamamlandı).
 
-| Model | Input | Output | Status |
-|-------|-------|--------|--------|
-| **Result** | 7 features | P(Home/Draw/Away) | ✓ Active |
-| **Home Goals** | 7 features | Predicted goals (0-5) | ✓ Active |
-| **Away Goals** | 7 features | Predicted goals (0-5) | ✓ Active |
-| **Over/Under** | 7 features | P(Over/Under 2.5) | ✓ Active |
+## Güncel Model Durumu
 
-## 7 Current Features
+| Model | Feature | Output | Layer | Durum |
+|-------|---------|--------|-------|-------|
+| **Home Goals** | 36 feature | Tahmini gol (Poisson) | Base | ✅ Aktif |
+| **Away Goals** | 36 feature | Tahmini gol (Poisson) | Base | ✅ Aktif |
+| **Result** | 28 feature (25+3 meta) | P(Home/Draw/Away) | Stacked | ✅ Aktif |
+| **Over/Under** | 26 feature (23+3 meta) | P(Over/Under 2.5) | Stacked | ✅ Aktif |
 
-1. `elo_diff` - Team strength difference (most important)
-2. `home_ppg` - Home team points per game
-3. `away_ppg` - Away team points per game
-4. `home_gd_per_game` - Home goal difference per match
-5. `away_gd_per_game` - Away goal difference per match
-6. `home_form_last5` - Last 5 matches points (0-15 scale)
-7. `away_form_last5` - Last 5 matches points (0-15 scale)
+## 56 Feature Kategorileri
 
-## Top 5 Improvement Opportunities
+| Kategori | Adet | Örnekler |
+|----------|------|----------|
+| ELO | 2 | `elo_diff`, `elo_diff_abs` |
+| Performans | 5 | `ppg_diff`, `home_ppg`, `home_gd_per_game` |
+| Form (multi-window) | 6 | `home_form_last5`, `home_form_last3`, `home_form_last2` |
+| Tutarlılık | 2 | `home_consistency`, `away_consistency` |
+| Beraberlik oranı | 3 | `home_draw_rate`, `away_draw_rate`, `combined_draw_rate` |
+| Gol istatistik | 8 | `home_goals_per_game`, `home_avg_goals_last5` ... |
+| Poisson | 6 | `pois_home_p0`, `pois_draw_prob`, `expected_total_goals` |
+| Head-to-Head | 8 | `h2h_home_wins`, `h2h_draw_rate`, `h2h_home_goals_avg` |
+| Venue-Split (Phase 2) | 9 | `home_home_ppg`, `away_away_ppg`, `venue_ppg_diff` |
+| Fixture Congestion (Phase 2) | 3 | `home_days_rest`, `away_days_rest`, `rest_diff` |
+| Meta-Features (Phase 2) | 3 | `pred_home_goals`, `pred_away_goals`, `pred_total_goals` |
 
-### 1. Cross-Validation (4 hours, HIGH impact)
-```
-Current:  1x 80/20 split → Single performance estimate
-Target:   5-fold time-series CV → Robust metrics ± confidence intervals
-Expected: +3-5% reliability improvement
-Files:    analysis/cross_validation.py
-```
+## Performans Metrikleri
 
-### 2. Feature Expansion (10 hours, HIGH impact)
-```
-Current:  7 features
-Target:   20-25 features (add momentum, H2H, Poisson, consistency)
-Expected: +5-10% accuracy improvement
-Files:    features/extended_features.py
-```
+### Baseline (7 feat) → Improved (40 feat)
 
-### 3. Hyperparameter Tuning (6 hours, MEDIUM impact)
-```
-Current:  Conservative defaults (max_depth=3-4, lr=0.01-0.03, subsample=0.7)
-Target:   Grid search optimal params
-Expected: +2-4% accuracy improvement
-Files:    models/hyperparameter_tuning.py
-```
+| Model | Metrik | Baseline | Improved | Delta |
+|-------|--------|----------|----------|-------|
+| Result | Accuracy | 0.4707 | **0.5032** | **+3.2%** |
+| Result | Log Loss | 1.0575 | **1.0038** | **-5.1%** |
+| Result | Weighted F1 | 0.4713 | **0.5076** | **+3.6%** |
+| Over 2.5 | AUC | 0.5731 | **0.5784** | **+0.5%** |
+| Home Goals | MAE | 0.9866 | **0.9780** | **-0.9%** |
+| Away Goals | MAE | 0.8731 | 0.8735 | ≈0 |
 
-### 4. Ensemble Integration (8 hours, MEDIUM-HIGH impact)
-```
-Current:  4 independent models
-Target:   Cascade: goals → meta-learner for result/over
-Expected: +3-5% accuracy improvement
-Files:    models/ensemble_model.py
-```
+### Phase 1 → Phase 2 (Optuna + Stacking)
 
-### 5. Feature Importance & Ablation (3 hours, MEDIUM impact)
-```
-Current:  Unknown which features matter
-Target:   Visualize importance, test ablations
-Expected: Better feature engineering decisions
-Files:    analysis/feature_importance.py
-```
+| Model | Metrik | Phase 1 (40 feat) | Phase 2 (56 feat) | Delta |
+|-------|--------|--------------------|--------------------|-------|
+| Result | Accuracy | 0.4693 | **0.4758** | **+0.65 pp** |
+| Result | Log Loss | 1.0280 | **1.0266** | **-0.14%** |
+| Result | Weighted F1 | 0.4730 | **0.4780** | **+0.50 pp** |
+| Over 2.5 | Accuracy | 0.5367 | **0.5476** | **+1.09 pp** |
+| Over 2.5 | AUC | 0.5551 | **0.5574** | **+0.23 pp** |
+| Home Goals | MAE | 0.9682 | **0.9639** | **-0.44%** |
+| Away Goals | MAE | 0.8467 | **0.8458** | **-0.11%** |
 
-## Implementation Timeline
+### Walk-Forward CV (15 fold, sezon bazlı)
 
-| Phase | Duration | Tasks | Effort | Expected Gain |
-|-------|----------|-------|--------|---|
-| **Phase 1** | 2 weeks | CV setup, feature expansion, tuning, evaluation | 20h | +8-15% |
-| **Phase 2** | 2 weeks | Extended features, hyperopt, stacking | 25h | +8-15% (cumulative) |
-| **Phase 3** | 2 weeks | LightGBM, production optimization | 20h | +5-10% (cumulative) |
+| Model | Ortalama | ± Std |
+|-------|----------|-------|
+| Result Accuracy | 0.4758 | 0.038 |
+| Result Log Loss | 1.0266 | 0.031 |
+| Result F1 | 0.4780 | 0.036 |
+| Over 2.5 Accuracy | 0.5476 | 0.021 |
+| Over 2.5 AUC | 0.5574 | 0.028 |
+| Home Goals MAE | 0.9639 | 0.044 |
+| Away Goals MAE | 0.8458 | 0.040 |
 
-**Total potential:** 15-30% accuracy improvement in 4-6 weeks
+### Feature Importance (Top 5 — Result Model)
 
-## File Structure to Create
+| Sıra | Feature | Importance |
+|------|---------|-----------|
+| 1 | `elo_diff` | 4.6% |
+| 2 | `pred_away_goals` | 2.8% |
+| 3 | `pred_home_goals` | 2.6% |
+| 4 | `elo_diff_abs` | 2.3% |
+| 5 | `pois_home_p0` | 1.9% |
 
-```
-soccer-model/
-├── analysis/
-│   ├── feature_importance.py       (3h, extract & visualize)
-│   ├── cross_validation.py         (4h, time-series CV)
-│   └── comprehensive_evaluation.py (4h, all metrics + report)
-├── features/
-│   └── extended_features.py        (6h, 20+ features)
-├── models/
-│   ├── hyperparameter_tuning.py    (6h, grid search)
-│   └── ensemble_model.py           (8h, stacking)
-└── notebooks/
-    └── exploratory_analysis.ipynb  (optional)
-```
+## ✅ Tamamlananlar (Phase 1)
 
-## Missing Feature Categories (Priority Order)
+| # | Görev | Durum |
+|---|-------|-------|
+| 1 | Walk-Forward Cross Validation (15 fold) | ✅ |
+| 2 | Feature genişletme (7 → 40) | ✅ |
+| 3 | Feature Importance analizi (4 model) | ✅ |
+| 4 | Poisson features (loop içi, point-in-time) | ✅ |
+| 5 | Head-to-Head features (cross-season) | ✅ |
+| 6 | Momentum (last2/last3) + Consistency | ✅ |
+| 7 | Dinamik K-factor ELO | ✅ |
+| 8 | Baseline vs Improved karşılaştırma | ✅ |
+| 9 | Pipeline automation (pipeline.py) | ✅ |
+| 10 | Test suite (25 test) | ✅ |
 
-| # | Feature | Why | Impact |
-|---|---------|-----|--------|
-| 1 | `home_form_last2` | Recent momentum (not just last 5) | HIGH |
-| 2 | `home_form_consistency` | Std dev of recent form | MEDIUM |
-| 3 | `h2h_home_wins` | Head-to-head history | MEDIUM |
-| 4 | `home_p_0_goals` ... `p_3plus` | Poisson probabilities | MEDIUM |
-| 5 | `home_days_since_match` | Fixture congestion | MEDIUM |
-| 6 | `home_consecutive_wins` | Win streaks | LOW |
-| 7 | Injuries / Lineups | Key player absences | VERY HIGH (if available) |
-| 8 | Shot data / xG | Quality metrics | MEDIUM (if available) |
+### Phase 2 Tamamlananlar
 
-## What "Poisson Features" Are
+| # | Görev | Durum |
+|---|-------|-------|
+| 11 | Home/Away venue-split stats (9 feature) | ✅ |
+| 12 | Fixture congestion (3 feature) | ✅ |
+| 13 | Optuna Bayesian tuning (260 trial) | ✅ |
+| 14 | Stacking Ensemble (cascade: goals → result/over25) | ✅ |
+| 15 | Draw bias optimization (0.03) | ✅ |
 
-```python
-from scipy.stats import poisson
+### Phase 3 Tamamlananlar
 
-# Historical average goals per team
-lambda_param = team_goals_average  # e.g., 1.8 goals/game
+| # | Görev | Durum |
+|---|-------|-------|
+| 16 | Feature selection/pruning (52→25, 43→36, 46→23) | ✅ |
+| 17 | Probability calibration (XGBoost zaten iyi kalibre) | ✅ |
+| 18 | SHAP explanations (TreeSHAP, 4 model) | ✅ |
+| 19 | LightGBM / CatBoost benchmark (XGBoost en iyi) | ✅ |
 
-# Probability of scoring exactly 0, 1, 2, 3+ goals
-p_0 = poisson.pmf(0, lambda_param)      # ~16%
-p_1 = poisson.pmf(1, lambda_param)      # ~29%
-p_2 = poisson.pmf(2, lambda_param)      # ~26%
-p_3plus = 1 - poisson.cdf(2, lambda_param)  # ~29%
+## 🔜 Gelecek İyileştirmeler (Phase 3 — Kalan)
 
-# Use p_0, p_1, p_2, p_3plus as features for classifiers
-```
+| # | Görev | Beklenen Katkı | Zorluk |
+|---|-------|---------------|--------|
+| 1 | Injury/lineup data (agent layer) | +3-5% | 🔴 Zor |
 
-**Why useful:**
-- Encodes expected goal distribution shape
-- Improves result classifier calibration
-- Better than raw averages alone
+## Veri Özeti
 
-## Baseline Metrics (UNKNOWN - RUN EVALUATION FIRST)
+| Metrik | Değer |
+|--------|-------|
+| Toplam maç | 6,319 |
+| Sezon | 20 (2005/06 – 2025/26) |
+| Aktif takım | 18 |
+| Class dağılımı | Home %45.7, Draw %25.7, Away %28.6 |
 
-### Required Quick Action
+## Hızlı Komutlar
+
 ```bash
-python models_evaluation.py
+python pipeline.py                              # Full pipeline
+python pipeline.py --from-step 5                # Model eğitiminden itibaren
+python -m pytest tests/ -v                      # 25 test
+uvicorn app.main:app --reload --port 8000       # API başlat
+python analysis/walk_forward_cv.py              # Walk-Forward CV
+python analysis/feature_importance.py           # Feature Importance
+python analysis/compare_baseline_vs_improved.py # Karşılaştırma
+python analysis/optuna_tuning.py                # Optuna Bayesian tuning (260 trial)
+python TEST_2/train_ensemble.py                 # Stacking ensemble eğitimi
+python analysis/feature_selection.py             # Feature selection/pruning
+python analysis/calibration_analysis.py          # Probability calibration
+python analysis/shap_analysis.py                 # SHAP explanations
+python analysis/model_benchmark.py               # LightGBM/CatBoost benchmark
 ```
-
-**Expected output metrics:**
-```
-Result Model:
-  - Accuracy: ???
-  - Log Loss: ???
-  - ROC AUC: ???
-
-Goals Models:
-  - MAE (Home): ???
-  - MAE (Away): ???
-
-Over/Under:
-  - Accuracy: ???
-  - AUC: ???
-```
-
-## Code Templates Quick Start
-
-### Extract Feature Importance
-```python
-import joblib
-model = joblib.load("models2/result_model_xgb.pkl")
-importances = pd.DataFrame({
-    'feature': FEATURES,
-    'importance': model.feature_importances_
-}).sort_values('importance', ascending=False)
-print(importances)
-```
-
-### Time-Series CV
-```python
-from sklearn.model_selection import TimeSeriesSplit
-tscv = TimeSeriesSplit(n_splits=5)
-for train_idx, test_idx in tscv.split(X):
-    X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
-    model.fit(X_train, y_train)
-    # Evaluate on test_idx
-```
-
-### Add Momentum Feature
-```python
-df['home_form_last2'] = df['home_id'].apply(
-    lambda t: sum_last_2_matches(t)  # Your rolling stats logic
-)
-```
-
-### Hyperparameter Grid Search
-```python
-from sklearn.model_selection import ParameterGrid
-param_grid = {
-    'max_depth': [4, 5, 6],
-    'learning_rate': [0.02, 0.03, 0.05],
-}
-for params in ParameterGrid(param_grid):
-    model = XGBClassifier(**params)
-    # Train & evaluate with CV
-```
-
-## Risk Assessment
-
-| Risk | Likelihood | Mitigation |
-|------|-----------|-----------|
-| New features don't help | LOW | Quick ablation tests |
-| Overfitting with more features | MEDIUM | Use time-series CV |
-| Inference latency increases | LOW | Monitor prediction time |
-| Data leakage in new features | MEDIUM | Point-in-time validation |
-
-## Success Criteria
-
-- [ ] Baseline metrics documented (all 4 models)
-- [ ] Feature importance extracted and visualized
-- [ ] Time-series CV implemented (5 folds)
-- [ ] Cross-validated metrics: +3-5% improvement seen
-- [ ] 3-4 new features added and tested
-- [ ] Hyperparameter tuning completed
-- [ ] Stacking framework implemented
-- [ ] Final evaluation report generated
-- [ ] Total improvement: +15-30% accuracy
-
-## Performance Targets
-
-| Metric | Baseline | Phase 1 Target | Phase 2 Target | Phase 3 Target |
-|--------|----------|---|---|---|
-| Result Accuracy | ??? | +3-5% | +8-15% | +15-25% |
-| Home Goals MAE | ??? | -3% | -8-12% | -12-18% |
-| Away Goals MAE | ??? | -3% | -8-12% | -12-18% |
-| Over/Under AUC | ??? | +2-4% | +5-10% | +8-15% |
-
-## Key Insights
-
-1. **Model is conservative** - Using safe hyperparams, likely underfitting
-2. **Features are minimal** - High quality, but leaving gains on table
-3. **No ensemble integration** - 4 models trained independently, could combine
-4. **Missing momentum** - Only last-5 form, recent matches more predictive
-5. **Poisson features commented out** - Would improve calibration if added
-6. **Validation could be stronger** - Single split, need time-series CV
-7. **Baseline unknown** - First action: establish performance baseline
-
-## Document Roadmap
-
-```
-ANALYSIS_SUMMARY.md (this page)
-    ↓
-MODEL_IMPROVEMENT_ANALYSIS.md (detailed analysis)
-    ├─ Part 1: Current State Assessment
-    ├─ Part 2: Root Cause Analysis
-    ├─ Part 3: Top 5 Opportunities
-    ├─ Part 4: Alternative Approaches
-    └─ Part 5-11: Implementation details
-    ↓
-IMPLEMENTATION_GUIDE.md (production code)
-    ├─ Feature Importance Analysis (3h)
-    ├─ Cross-Validation Framework (4h)
-    ├─ Extended Feature Engineering (6h)
-    ├─ Hyperparameter Tuning (6h)
-    └─ Comprehensive Evaluation (4h)
-```
-
-## Next Steps (Priority Order)
-
-### This Week
-- [ ] Read ANALYSIS_SUMMARY.md (this file)
-- [ ] Run baseline evaluation: `python models_evaluation.py`
-- [ ] Read MODEL_IMPROVEMENT_ANALYSIS.md (detailed)
-- [ ] Review IMPLEMENTATION_GUIDE.md code templates
-
-### Next 2 Weeks (Phase 1)
-- [ ] Create analysis/ directory structure
-- [ ] Run `feature_importance.py` → visualize drivers
-- [ ] Run `cross_validation.py` → robust metrics
-- [ ] Add momentum features → retrain
-- [ ] Run hyperparameter tuning → find best params
-- [ ] Generate evaluation report
-
-### Weeks 3-4 (Phase 2, if Phase 1 successful)
-- [ ] Implement extended features (H2H, Poisson, congestion)
-- [ ] Full hyperparameter optimization
-- [ ] Build stacking framework
-- [ ] Benchmark ensemble vs. single models
-
-### Weeks 5-6 (Phase 3, optional)
-- [ ] Try LightGBM alternative
-- [ ] Production optimization
-- [ ] Final benchmarking & comparison
 
 ---
 
-## Contact Point
-
-**All code in IMPLEMENTATION_GUIDE.md is:**
-- ✓ Production-ready
-- ✓ Fully documented
-- ✓ Tested concepts
-- ✓ Ready to copy-paste-modify
-
-**If questions on:**
-- Implementation → IMPLEMENTATION_GUIDE.md
-- Theory → MODEL_IMPROVEMENT_ANALYSIS.md
-- Overview → This file (QUICK_REFERENCE.md)
-
----
-
-**Generated:** February 21, 2026 | **Model:** TEST_2 | **Status:** Ready to implement Phase 1
+**Durum:** Phase 3 devam ediyor (4/6 tamamlandı) | **Son güncelleme:** Şubat 2026
