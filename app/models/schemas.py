@@ -76,11 +76,19 @@ class BetRecommendation(BaseModel):
     reasoning: str = Field(..., description="Short explanation for this bet")
 
 
+class FinalPick(BaseModel):
+    recommended: bool = Field(..., description="Bahis öneriliyorsa True, önerilmiyorsa False")
+    market: str | None = Field(None, description="Seçilen market (recommended=False ise null)")
+    pick: str | None = Field(None, description="Seçilen tahmin (recommended=False ise null)")
+    reasoning: str = Field(..., description="Karar gerekçesi — bahis varsa neden bu, yoksa neden oynanmadı")
+
+
 class AnalyzeResponse(BaseModel):
     home_team: str
     away_team: str
     prediction: PredictResponse
     bets: list[BetRecommendation]
+    final_pick: FinalPick = Field(..., description="LLM'in nihai kararı. Her zaman döner, reasoning her durumda açıklar.")
     summary: str = Field(..., description="Overall match analysis summary from LLM")
 
 

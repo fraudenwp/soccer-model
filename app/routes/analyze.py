@@ -5,7 +5,7 @@ import json
 
 from fastapi import APIRouter, HTTPException
 
-from app.models.schemas import AnalyzeRequest, AnalyzeResponse, BetRecommendation, Team
+from app.models.schemas import AnalyzeRequest, AnalyzeResponse, BetRecommendation, FinalPick
 from app.services.fal_ai import complete
 from app.services.prediction import predict_match
 
@@ -64,6 +64,12 @@ Yukarıdaki verilere dayanarak bahis önerileri üret. Yanıtın YALNIZCA aşağ
       "reasoning": "<1-2 cümle Türkçe gerekçe>"
     }}
   ],
+  "final_pick": {{
+    "recommended": true,
+    "market": "<en yüksek güvenli market — bahis yoksa null>",
+    "pick": "<seçim — bahis yoksa null>",
+    "reasoning": "<bahis varsa neden bu seçildi; bahis yoksa neden oynanmadığı açıklanmalı>"
+  }},
   "summary": "<maçın genel hikayesini anlatan 2-3 cümle Türkçe özet>"
 }}
 
@@ -72,7 +78,8 @@ Değerlendirilecek marketler: Maç Sonucu (1X2), Çifte Şans, Alt/Üst 2.5, Kar
 Kurallar:
 - Sadece verinin net avantaj sağladığı marketleri dahil et
 - Güven seviyesi Düşük ve sinyal zayıfsa o marketi atla
-- Hiçbir markette net avantaj yoksa "bets" listesini boş bırak: []
+- Hiçbir markette net avantaj yoksa "bets": [] ve "final_pick.recommended": false, market/pick null yap
+- "final_pick.reasoning" her zaman dolu olmalı: bahis varsa neden seçildi, yoksa verinin neden yeterince güçlü olmadığını açıkla
 - Tüm metin alanları Türkçe olmalı"""
 
 
@@ -111,6 +118,8 @@ async def analyze(request: AnalyzeRequest):
                 raw_text = raw_text[4:]
         llm_data = json.loads(raw_text.strip())
         bets = [BetRecommendation(**b) for b in llm_data.get("bets", [])]
+        raw_fp = llm_data.get("final_pick", {})
+        final_pick = FinalPick(**raw_fp)
         summary = llm_data.get("summary", "")
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"LLM response parse error: {e}")
@@ -120,6 +129,7 @@ async def analyze(request: AnalyzeRequest):
         away_team=away_name,
         prediction=pred,
         bets=bets,
+        final_pick=final_pick,
         summary=summary,
     )
 
