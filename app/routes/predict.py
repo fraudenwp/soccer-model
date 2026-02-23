@@ -13,7 +13,8 @@ from app.utils.features import assemble_features
 
 router = APIRouter(tags=["Prediction"])
 
-FEATURES = [
+# ─── Full feature lists (fallback) ───
+_FULL_FEATURES = [
     "elo_diff", "elo_diff_abs", "ppg_diff",
     "home_ppg", "away_ppg",
     "home_gd_per_game", "away_gd_per_game",
@@ -29,22 +30,18 @@ FEATURES = [
     "pois_home_p0", "pois_away_p0",
     "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
-    # H2H
     "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
     "h2h_home_win_rate", "h2h_draw_rate",
     "h2h_home_goals_avg", "h2h_away_goals_avg",
-    # Phase 2: Venue-specific
     "home_home_ppg", "home_home_gd_per_game",
     "home_home_goals_per_game", "home_home_conceded_per_game",
     "away_away_ppg", "away_away_gd_per_game",
     "away_away_goals_per_game", "away_away_conceded_per_game",
     "venue_ppg_diff",
-    # Phase 2: Fixture congestion
     "home_days_rest", "away_days_rest", "rest_diff",
 ]
 
-# Goals modeli — draw-related feature'lar olmadan, explicit list (training ile aynı)
-GOALS_FEATURES = [
+_FULL_GOALS_FEATURES = [
     "elo_diff", "elo_diff_abs", "ppg_diff",
     "home_ppg", "away_ppg", "home_gd_per_game", "away_gd_per_game",
     "home_form_last5", "away_form_last5",
@@ -58,22 +55,33 @@ GOALS_FEATURES = [
     "pois_home_p0", "pois_away_p0", "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
     "h2h_home_goals_avg", "h2h_away_goals_avg",
-    # Phase 2: Venue-specific
     "home_home_ppg", "home_home_gd_per_game",
     "home_home_goals_per_game", "home_home_conceded_per_game",
     "away_away_ppg", "away_away_gd_per_game",
     "away_away_goals_per_game", "away_away_conceded_per_game",
     "venue_ppg_diff",
-    # Phase 2: Fixture congestion
     "home_days_rest", "away_days_rest", "rest_diff",
 ]
 
-# Over/Under modeli — draw_rate'siz ama pois_draw_prob'lu
-OVER_FEATURES = [
-    f for f in FEATURES
-    if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate",
-                 "h2h_draws", "h2h_draw_rate", "h2h_home_win_rate")
-]
+# ─── Load pruned features if available (Phase 3) ───
+_pruned_path = Path(__file__).parent.parent.parent / "models2" / "pruned_features.json"
+if _pruned_path.exists():
+    with open(_pruned_path) as f:
+        _pruned = json.load(f)
+    FEATURES = _pruned["result_features"]
+    GOALS_FEATURES = _pruned["goals_features"]
+    OVER_FEATURES = _pruned["over_features"]
+else:
+    FEATURES = _FULL_FEATURES
+    GOALS_FEATURES = _FULL_GOALS_FEATURES
+    OVER_FEATURES = [
+        f for f in _FULL_FEATURES
+        if f not in ("home_draw_rate", "away_draw_rate", "combined_draw_rate",
+                     "h2h_draws", "h2h_draw_rate", "h2h_home_win_rate")
+    ]
+
+# All features needed for building feature vector (superset)
+ALL_FEATURES = list(set(_FULL_FEATURES + FEATURES + GOALS_FEATURES + OVER_FEATURES))
 
 # Meta-features from stacking (goals → result/over25)
 META_FEATURES = ["pred_home_goals", "pred_away_goals", "pred_total_goals"]
@@ -107,35 +115,40 @@ def predict(request: PredictRequest):
             detail="home_team_id and away_team_id must be different."
         )
 
-    # Step 1: Build base feature vector
+    # Step 1: Build base feature vector (full superset)
     X = assemble_features(
         home_team_id=request.home_team_id,
         away_team_id=request.away_team_id,
         elo_df=state["elo_df"],
         rolling_stats=state["rolling_stats"],
         h2h_history=state["h2h_history"],
-        features=FEATURES,
+        features=ALL_FEATURES,
     )
 
     # Step 2: Goals predictions (base layer)
-    X_goals = X[GOALS_FEATURES]
+    goals_cols = [f for f in GOALS_FEATURES if f in X.columns]
+    X_goals = X[goals_cols]
     home_goals_pred = float(state["home_goals_model"].predict(X_goals)[0])
     away_goals_pred = float(state["away_goals_model"].predict(X_goals)[0])
 
     # Step 3: Build stacked feature vectors with meta-features
     if _STACKING_ENABLED:
-        X_result = X[FEATURES].copy()
+        result_cols = [f for f in FEATURES if f in X.columns]
+        X_result = X[result_cols].copy()
         X_result["pred_home_goals"] = home_goals_pred
         X_result["pred_away_goals"] = away_goals_pred
         X_result["pred_total_goals"] = home_goals_pred + away_goals_pred
 
-        X_over = X[OVER_FEATURES].copy()
+        over_cols = [f for f in OVER_FEATURES if f in X.columns]
+        X_over = X[over_cols].copy()
         X_over["pred_home_goals"] = home_goals_pred
         X_over["pred_away_goals"] = away_goals_pred
         X_over["pred_total_goals"] = home_goals_pred + away_goals_pred
     else:
-        X_result = X[FEATURES]
-        X_over = X[OVER_FEATURES]
+        result_cols = [f for f in FEATURES if f in X.columns]
+        X_result = X[result_cols]
+        over_cols = [f for f in OVER_FEATURES if f in X.columns]
+        X_over = X[over_cols]
 
     # Step 4: Result model (stacked)
     result_proba = state["result_model"].predict_proba(X_result)[0].copy()

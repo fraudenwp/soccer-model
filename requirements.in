@@ -9,3 +9,6 @@ pyarrow
 pydantic
 optuna
 scipy
+shap
+lightgbm
+catboost

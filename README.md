@@ -1,6 +1,6 @@
 # ⚽ Futbol Maçı Tahmin Modeli - Docker API
 
-**XGBoost** tabanlı, **56 feature** ve **stacking ensemble** kullanan Türkiye Süper Lig maç tahmin sistemi. 20 sezon verisiyle (2005/06 – 2025/26) eğitilmiş 5 model (cascade mimari), **FastAPI REST servisi** olarak sunulmaktadır.
+**XGBoost** tabanlı, **pruned features** ve **stacking ensemble** kullanan Türkiye Süper Lig maç tahmin sistemi. 20 sezon verisiyle (2005/06 – 2025/26) eğitilmiş 5 model (cascade mimari), **FastAPI REST servisi** olarak sunulmaktadır. Phase 3: SHAP explanations, LightGBM/CatBoost benchmark, feature pruning, probability calibration tamamlandı.
 
 ---
 
@@ -64,11 +64,11 @@ Stacking Ensemble — 5 XGBoost model (cascade mimari):
 
 | Model | Hedef | Features | Layer | Çıktı |
 |-------|-------|----------|-------|-------|
-| **home_goals_model** | Ev gol | 43 | Base | Poisson regresyon |
-| **away_goals_model** | Dep. gol | 43 | Base | Poisson regresyon |
-| **result_model** | Maç sonucu | 55 (52+3 meta) | Stacked | P(Away/Draw/Home) |
-| **over25_model** | Over/Under 2.5 | 49 (46+3 meta) | Stacked | P(Over 2.5) |
-| **meta_result_model** | Sonuç (yedek) | 55 | Stacked | Fallback |
+| **home_goals_model** | Ev gol | 36 | Base | Poisson regresyon |
+| **away_goals_model** | Dep. gol | 36 | Base | Poisson regresyon |
+| **result_model** | Maç sonucu | 28 (25+3 meta) | Stacked | P(Away/Draw/Home) |
+| **over25_model** | Over/Under 2.5 | 26 (23+3 meta) | Stacked | P(Over 2.5) |
+| **meta_result_model** | Sonuç (yedek) | 28 | Stacked | Fallback |
 
 ### Model Performansı
 
@@ -239,5 +239,5 @@ Yanıt süreleri: `/health` < 1ms, `/predict` 10-50ms
 ---
 
 **Son Güncelleme**: Şubat 2026
-**Model Sürümü**: v3.0 (56 feature, stacking ensemble, Optuna)
+**Model Sürümü**: v3.1 (pruned features, stacking ensemble, Optuna, SHAP, LightGBM/CatBoost benchmark)
 **XGBoost**: 3.x

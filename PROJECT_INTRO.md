@@ -139,7 +139,7 @@ Gol modellerinin tahminleri, result ve over25 modellerine cascade olarak besleni
 ### Result Model (XGBClassifier — Stacked)
 ```
 objective: multi:softprob  |  num_class: 3
-Features: 55 (52 base + 3 meta-features)
+Features: 28 (25 base + 3 meta-features)
 Optuna-tuned: n_estimators=800, max_depth=5, lr=0.021
 subsample: 0.60  |  colsample_bytree: 0.72
 reg_alpha: 0.018  |  reg_lambda: 2.97
@@ -150,7 +150,7 @@ Class weighting: compute_sample_weight("balanced")
 
 ### Goals Models (XGBRegressor — Base Layer)
 ```
-objective: count:poisson  |  Features: 43
+objective: count:poisson  |  Features: 36
 Home: n_estimators=1800, max_depth=3, lr=0.075, reg_lambda=0.58
 Away: n_estimators=2400, max_depth=3, lr=0.007, reg_lambda=3.64
 Parametreler Optuna Bayesian tuning ile optimize edildi (260 trial)
@@ -159,7 +159,7 @@ early_stopping_rounds: 80
 
 ### Over 2.5 Model (XGBClassifier — Stacked)
 ```
-objective: binary:logistic  |  Features: 49 (46 base + 3 meta)
+objective: binary:logistic  |  Features: 26 (23 base + 3 meta)
 Optuna-tuned: n_estimators=2100, max_depth=3, lr=0.031
 min_child_weight: 12  |  reg_lambda: 4.87
 scale_pos_weight: 1.04  |  early_stopping_rounds: 80
@@ -245,7 +245,7 @@ FastAPI app (app/main.py)
   ├── GET /teams → team_registry
   └── POST /predict
         ↓
-      assemble_features()          # 52 base feature hesapla
+      assemble_features()          # 25 base feature hesapla
         ├── ELO lookup              # current_elo.parquet
         ├── Rolling stats lookup    # season match data → build_rolling_stats()
         ├── Poisson computation     # scipy.stats.poisson
@@ -256,7 +256,7 @@ FastAPI app (app/main.py)
       Cascade Inference:
         goals_predict()            # home/away goals → 3 meta-features
         ↓
-      result/over25_predict()      # 52 base + 3 meta → stacked prediction
+      result/over25_predict()      # 25 base + 3 meta → stacked prediction
         ↓
       PredictResponse JSON
 ```

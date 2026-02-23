@@ -16,6 +16,7 @@ from pathlib import Path
 
 DATASET = "data/final_training_dataset_2.parquet"
 PARAMS_PATH = Path("models2/best_hyperparameters.json")
+PRUNED_PATH = Path("models2/pruned_features.json")
 
 
 def _load_best_params() -> dict:
@@ -27,6 +28,16 @@ def _load_best_params() -> dict:
         return params
     print("  [~] Optuna parametreleri bulunamadı, varsayılan parametreler kullanılacak.")
     return {}
+
+
+def _load_pruned_features() -> dict | None:
+    """Load pruned feature lists if available (Phase 3)."""
+    if PRUNED_PATH.exists():
+        with open(PRUNED_PATH) as f:
+            pruned = json.load(f)
+        print(f"  ✅ Pruned features yüklendi: {PRUNED_PATH}")
+        return pruned
+    return None
 
 RESULT_FEATURES = [
     "elo_diff", "elo_diff_abs", "ppg_diff",
@@ -80,7 +91,16 @@ OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
 
 def walk_forward_result():
     df = pd.read_parquet(DATASET)
-    feats = [f for f in RESULT_FEATURES if f in df.columns]
+
+    # Use pruned features if available
+    pruned = _load_pruned_features()
+    if pruned:
+        candidate_feats = pruned["result_features"]
+        print(f"  📌 Pruned result features: {len(candidate_feats)}")
+    else:
+        candidate_feats = RESULT_FEATURES
+
+    feats = [f for f in candidate_feats if f in df.columns]
     missing = set(RESULT_FEATURES) - set(feats)
     if missing:
         print(f"  [~] Eksik feature'lar atlanıyor: {missing}")
@@ -172,7 +192,16 @@ def walk_forward_result():
 def walk_forward_over25():
     """Over/Under modeli için walk-forward CV."""
     df = pd.read_parquet(DATASET)
-    feats = [f for f in RESULT_FEATURES if f in df.columns]
+
+    # Use pruned features if available
+    pruned = _load_pruned_features()
+    if pruned:
+        candidate_feats = pruned["over_features"]
+        print(f"  📌 Pruned over features: {len(candidate_feats)}")
+    else:
+        candidate_feats = RESULT_FEATURES
+
+    feats = [f for f in candidate_feats if f in df.columns]
 
     df["over25"] = (df["home_goals"] + df["away_goals"] > 2.5).astype(int)
     seasons = sorted(df["season_id"].unique())
@@ -245,7 +274,13 @@ def walk_forward_goals():
     """Gol modelleri için walk-forward CV."""
     df = pd.read_parquet(DATASET)
 
-    goals_feats_candidate = [
+    # Use pruned features if available
+    pruned = _load_pruned_features()
+    if pruned:
+        goals_feats_candidate = pruned["goals_features"]
+        print(f"  📌 Pruned goals features: {len(goals_feats_candidate)}")
+    else:
+        goals_feats_candidate = [
         "elo_diff", "elo_diff_abs", "ppg_diff",
         "home_ppg", "away_ppg", "home_gd_per_game", "away_gd_per_game",
         "home_form_last5", "away_form_last5",

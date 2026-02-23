@@ -37,6 +37,7 @@ DATASET = "data/final_training_dataset_2.parquet"
 MODELS_DIR = Path("models2")
 MODELS_DIR.mkdir(exist_ok=True, parents=True)
 PARAMS_PATH = MODELS_DIR / "best_hyperparameters.json"
+PRUNED_PATH = MODELS_DIR / "pruned_features.json"
 
 # ─── Feature Lists (Phase 2 — with venue + congestion) ───
 RESULT_FEATURES = [
@@ -115,6 +116,16 @@ def _load_best_params() -> dict:
         return params
     print("  [~] Optuna parametreleri bulunamadı, varsayılan parametreler kullanılacak.")
     return {}
+
+
+def _load_pruned_features() -> dict | None:
+    """Load pruned feature lists if available (Phase 3)."""
+    if PRUNED_PATH.exists():
+        with open(PRUNED_PATH) as f:
+            pruned = json.load(f)
+        print(f"  ✅ Pruned features yüklendi: {PRUNED_PATH}")
+        return pruned
+    return None
 
 
 # ═══════════════════════════════════════════════════════════
@@ -517,10 +528,20 @@ def main():
     # Load Optuna params if available
     best_params = _load_best_params()
 
-    # Filter features to what's available
-    goals_feats = _filter_features(df, GOALS_FEATURES)
-    result_feats = _filter_features(df, RESULT_FEATURES)
-    over_feats = _filter_features(df, OVER_FEATURES)
+    # Load pruned features if available (Phase 3)
+    pruned = _load_pruned_features()
+
+    # Filter features to what's available — prefer pruned if exists
+    if pruned:
+        goals_feats = _filter_features(df, pruned["goals_features"])
+        result_feats = _filter_features(df, pruned["result_features"])
+        over_feats = _filter_features(df, pruned["over_features"])
+        print(f"  📌 Pruned features: goals={len(goals_feats)}, result={len(result_feats)}, over={len(over_feats)}")
+    else:
+        goals_feats = _filter_features(df, GOALS_FEATURES)
+        result_feats = _filter_features(df, RESULT_FEATURES)
+        over_feats = _filter_features(df, OVER_FEATURES)
+        print(f"  📌 Full features: goals={len(goals_feats)}, result={len(result_feats)}, over={len(over_feats)}")
 
     # STEP 1: Generate OOF predictions from goals models
     df = generate_oof_predictions(df, goals_feats, best_params)

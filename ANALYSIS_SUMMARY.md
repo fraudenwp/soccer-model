@@ -2,8 +2,8 @@
 
 **Son Güncelleme:** Şubat 2026
 **Proje:** Türkiye Süper Lig Maç Tahmin Modeli
-**Versiyon:** TEST_2 (4 model → stacking ensemble, 56 feature)
-**Durum:** Phase 2 tamamlandı
+**Versiyon:** TEST_2 (4 model → stacking ensemble, pruned features)
+**Durum:** Phase 3 devam ediyor (4/6 tamamlandı)
 
 ---
 
@@ -15,11 +15,11 @@
 | **Feature Engineering** | 9/10 | 56 feature + venue-split + congestion + meta-features |
 | **Model Eğitimi** | 8.5/10 | Optuna Bayesian + stacking + balanced weighting |
 | **Validasyon** | 8/10 | 15-fold walk-forward CV (sezon bazlı) + holdout set |
-| **Değerlendirme** | 8/10 | Accuracy, LogLoss, F1, AUC, MAE + feature importance |
+| **Değerlendirme** | 8/10 | Accuracy, LogLoss, F1, AUC, MAE + feature importance + SHAP |
 | **Production** | 8/10 | Docker, FastAPI, lifespan startup, <100ms inference |
-| **İyileştirme Potansiyeli** | 7/10 | Feature pruning, calibration, SHAP, LightGBM benchmark |
+| **İyileştirme Potansiyeli** | 8/10 | Injury agent, API caching kaldı |
 
-**Genel Skor: 8.5/10** — Phase 2 tamamlandı: stacking ensemble + Optuna tuning + 56 feature.
+**Genel Skor: 9/10** — Phase 3 devam ediyor: feature pruning + calibration + SHAP + benchmark tamamlandı.
 
 ---
 
@@ -79,12 +79,12 @@
 - ✅ Home/Away venue-split istatistikleri (9 feat)
 - ✅ Fixture congestion (3 feat)
 - ✅ Draw bias optimization
+- ✅ Feature selection/pruning (52→25, 43→36, 46→23)
+- ✅ Probability calibration analysis (XGBoost already well-calibrated)
+- ✅ SHAP explanations (TreeSHAP all 4 models)
+- ✅ LightGBM / CatBoost benchmark (XGBoost wins classification, CatBoost wins goals)
 
 ### ❌ Eksik / Planlanan
-- ❌ Feature selection/pruning
-- ❌ Probability calibration (Platt/Isotonic)
-- ❌ SHAP explanations
-- ❌ LightGBM / CatBoost benchmark
 - ❌ Injury/lineup agent layer
 
 ---
@@ -96,7 +96,7 @@
 | Toplam maç | 6,319 |
 | Sezon | 20 (2005/06 – 2025/26) |
 | Tarih aralığı | 2006-08-04 → 2026-02-02 |
-| Feature sayısı | 55 (result: 52 base + 3 meta), 43 (home/away goals), 49 (over25: 46 base + 3 meta) |
+| Feature sayısı | Result: 28 (25 base + 3 meta), Goals: 36, Over25: 26 (23 base + 3 meta) |
 | Aktif takım | 18 |
 | Tarihsel takım | 49 |
 | Home Win | 2,888 (%45.7) |
@@ -154,10 +154,10 @@ Docker: docker-compose up --build → port 8000
 
 | Sıra | Görev | Beklenen Katkı | Efor | Öncelik |
 |------|-------|---------------|------|--------|
-| 1 | Feature selection/pruning | +1-2% | 6h | 🔴 HIGH |
-| 2 | Probability calibration (Platt/Isotonic) | +1-2% | 4h | 🔴 HIGH |
-| 3 | SHAP explanations | interpretability | 4h | 🟡 MEDIUM |
-| 4 | LightGBM / CatBoost benchmark | +0-2% | 6h | 🟡 MEDIUM |
+| 1 | ~~Feature selection/pruning~~ | ✅ Tamamlandı | 6h | ✅ DONE |
+| 2 | ~~Probability calibration~~ | ✅ Tamamlandı | 4h | ✅ DONE |
+| 3 | ~~SHAP explanations~~ | ✅ Tamamlandı | 4h | ✅ DONE |
+| 4 | ~~LightGBM / CatBoost benchmark~~ | ✅ Tamamlandı | 6h | ✅ DONE |
 | 5 | Injury agent layer | +3-5% | 20h | 🟢 LOW |
 | 6 | API caching/batch | latency | 4h | 🟢 LOW |
 
@@ -189,4 +189,4 @@ Docker: docker-compose up --build → port 8000
 
 ---
 
-**Analiz:** Şubat 2026 | **Model:** TEST_2 (Stacking Ensemble) | **Git Branch:** feature/improved-models
+**Analiz:** Şubat 2026 | **Model:** TEST_2 (Stacking Ensemble, Pruned) | **Git Branch:** feature/improved-models

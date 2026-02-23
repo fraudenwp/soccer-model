@@ -80,6 +80,17 @@ Manuel seçilmiş parametreler (Phase 2'de Optuna ile optimize edildi — aşağ
 | Home Goals | MAE | 0.9682 | **0.9639** | **-0.44%** |
 | Away Goals | MAE | 0.8467 | **0.8458** | **-0.11%** |
 
+### Phase 3 Walk-Forward CV (Pruned Features)
+
+| Model | Metrik | Phase 2 | Phase 3 | Delta |
+|-------|--------|---------|---------|-------|
+| Result | Accuracy | 0.4758 | 0.4698 | -0.60 pp |
+| Result | Log Loss | 1.0266 | 1.0284 | +0.18% |
+| Over 2.5 | Accuracy | 0.5476 | 0.5479 | +0.03 pp |
+| Over 2.5 | AUC | 0.5574 | 0.5586 | +0.12 pp |
+| Home Goals | MAE | 0.9639 | 0.9646 | ≈0 |
+| Away Goals | MAE | 0.8458 | 0.8455 | -0.03% |
+
 ---
 
 ## ✅ Tamamlanan İyileştirmeler (Phase 2)
@@ -133,39 +144,47 @@ Over25 Model (stacked) = 46 base + 3 meta = 49 feature
 
 ## 🔜 Planlanan İyileştirmeler (Phase 3)
 
-### 1. Feature Selection / Pruning
-**Zorluk:** 🟢 Kolay | **Katkı:** +0.5-1% | **Süre:** 4 saat
+### 1. ✅ Feature Selection / Pruning
+**Durum:** Tamamlandı | **Dosya:** `analysis/feature_selection.py`
+- Permutation importance ile walk-forward CV üzerinden analiz
+- Result: 52 → 25 feature, Goals: 43 → 36 feature, Over25: 46 → 23 feature
+- Pruned liste: `models2/pruned_features.json`
 
-56 feature fazla olabilir — düşük importance olanları çıkararak overfitting azaltma.
+### 2. ✅ Probability Calibration
+**Durum:** Tamamlandı | **Dosya:** `analysis/calibration_analysis.py`
+- Platt Scaling ve Isotonic Regression walk-forward karşılaştırma
+- Sonuç: XGBoost zaten iyi kalibre, Uncalibrated en iyi performans
+- Rapor: `analysis/results/calibration_report.json`
 
-### 2. Probability Calibration
-**Zorluk:** 🟡 Orta | **Katkı:** reliability ↑ | **Süre:** 4 saat
+### 3. ✅ SHAP Explanations
+**Durum:** Tamamlandı | **Dosya:** `analysis/shap_analysis.py`
+- TreeSHAP ile 4 model analizi
+- Summary plot, beeswarm (per-class), interaction analysis
+- Çıktılar: `analysis/results/shap_*.png`, `shap_importance.csv`
 
-Platt scaling veya Isotonic regression ile olasılık kalibrasyonu.
+### 4. ✅ LightGBM / CatBoost Benchmark
+**Durum:** Tamamlandı | **Dosya:** `analysis/model_benchmark.py`
+- XGBoost vs LightGBM vs CatBoost walk-forward karşılaştırma
+- Sonuç: XGBoost sınıflandırmada en iyi, CatBoost gol MAE'de küçük avantaj
+- Rapor: `analysis/results/model_benchmark.json`
 
-### 3. SHAP Explanations
-**Zorluk:** 🟡 Orta | **Katkı:** interpretability | **Süre:** 4 saat
-
-### 4. LightGBM / CatBoost Benchmark
-**Zorluk:** 🟡 Orta | **Katkı:** +0-2% | **Süre:** 6 saat
-
-### 5. Injury/Lineup Agent Layer
+### 5. 🔜 Injury/Lineup Agent Layer
 **Zorluk:** 🔴 Zor | **Katkı:** +3-5% | **Süre:** 20 saat
 
-### 6. API Optimizasyonları
+### 6. 🔜 API Optimizasyonları
 **Zorluk:** 🟢 Kolay | **Katkı:** latency ↓ | **Süre:** 4 saat
 
 ---
 
 ## 📋 Öncelik Sırası (Phase 3)
 
-| Sıra | Görev | Katkı | Efor | ROI |
-|------|-------|-------|------|-----|
-| 1 | Feature selection/pruning | +0.5-1% | 4h | ⭐⭐⭐ |
-| 2 | Probability calibration | reliability | 4h | ⭐⭐⭐ |
-| 3 | SHAP explanations | interpretability | 4h | ⭐⭐ |
-| 4 | LightGBM benchmark | +0-2% | 6h | ⭐⭐ |
-| 5 | Injury agent layer | +3-5% | 20h | ⭐ |
-| 6 | API optimization | speed | 4h | ⭐ |
+| Sıra | Görev | Katkı | Efor | ROI | Durum |
+|------|-------|-------|------|-----|-------|
+| 1 | Feature selection/pruning | +0.5-1% | 4h | ⭐⭐⭐ | ✅ |
+| 2 | Probability calibration | reliability | 4h | ⭐⭐⭐ | ✅ |
+| 3 | SHAP explanations | interpretability | 4h | ⭐⭐ | ✅ |
+| 4 | LightGBM benchmark | +0-2% | 6h | ⭐⭐ | ✅ |
+| 5 | Injury agent layer | +3-5% | 20h | ⭐ | 🔜 |
+| 6 | API optimization | speed | 4h | ⭐ | 🔜 |
 
-**Toplam Phase 3 tahmini:** ~42 saat
+**Toplam Phase 3 tahmini:** ~42 saat (18h tamamlandı, 24h kalan)

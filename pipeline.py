@@ -31,12 +31,18 @@ STEPS = {
     "validate":      "features/data_validation.py",
     # Hyperparameter tuning (Optuna)
     "tune":          "analysis/optuna_tuning.py",
+    # Feature selection / pruning (Phase 3)
+    "prune":         "analysis/feature_selection.py",
     # Ensemble training
     "ensemble":      "TEST_2/train_ensemble.py",
     # Evaluation
     "evaluate":      "TEST_1/models_evaluation.py",
     # Cross validation
     "cv":            "analysis/walk_forward_cv.py",
+    # Phase 3 Analysis
+    "calibration":   "analysis/calibration_analysis.py",
+    "shap":          "analysis/shap_analysis.py",
+    "benchmark":     "analysis/model_benchmark.py",
     # Karşılaştırma
     "compare":       "analysis/compare_baseline_vs_improved.py",
 }
@@ -48,8 +54,9 @@ STEP_ORDER = [
     "validate",
 ]
 
-TRAIN_STEPS = ["tune", "ensemble"]
+TRAIN_STEPS = ["tune", "prune", "ensemble"]
 EVAL_STEPS = ["evaluate", "cv", "compare"]
+ANALYSIS_STEPS = ["calibration", "shap", "benchmark"]
 
 
 def run_step(step_name: str) -> bool:
@@ -79,7 +86,8 @@ def main():
     parser.add_argument("--step", help="Çalıştırılacak adım (veya 'all')")
     parser.add_argument("--from-step", help="Bu adımdan itibaren çalıştır")
     parser.add_argument("--eval", action="store_true", help="Evaluation adımlarını da çalıştır")
-    parser.add_argument("--train", action="store_true", help="Optuna tuning + Ensemble eğitimi çalıştır")
+    parser.add_argument("--train", action="store_true", help="Optuna tuning + Pruning + Ensemble eğitimi çalıştır")
+    parser.add_argument("--analyze", action="store_true", help="Phase 3 analiz adımları (calibration, SHAP, benchmark)")
     parser.add_argument("--list", action="store_true", help="Tüm adımları listele")
     args = parser.parse_args()
 
@@ -94,7 +102,7 @@ def main():
 
     if args.step:
         if args.step == "all":
-            steps = STEP_ORDER + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else [])
+            steps = STEP_ORDER + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else []) + (ANALYSIS_STEPS if args.analyze else [])
         elif args.step in STEPS:
             steps = [args.step]
         else:
@@ -106,9 +114,9 @@ def main():
             print(f"[!] Bilinmeyen adım: {args.from_step}")
             return
         idx = STEP_ORDER.index(args.from_step)
-        steps = STEP_ORDER[idx:] + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else [])
+        steps = STEP_ORDER[idx:] + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else []) + (ANALYSIS_STEPS if args.analyze else [])
     else:
-        steps = STEP_ORDER + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else [])
+        steps = STEP_ORDER + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else []) + (ANALYSIS_STEPS if args.analyze else [])
 
     print("=" * 60)
     print("SOCCER MODEL PIPELINE")

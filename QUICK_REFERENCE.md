@@ -1,15 +1,15 @@
 # Quick Reference - Model Durum ve Performans Özeti
 
-> **Son Güncelleme:** Şubat 2026 — Phase 2 tamamlandı (Stacking Ensemble + Optuna).
+> **Son Güncelleme:** Şubat 2026 — Phase 3 devam ediyor (feature pruning + SHAP + benchmark tamamlandı).
 
 ## Güncel Model Durumu
 
 | Model | Feature | Output | Layer | Durum |
 |-------|---------|--------|-------|-------|
-| **Home Goals** | 43 feature | Tahmini gol (Poisson) | Base | ✅ Aktif |
-| **Away Goals** | 43 feature | Tahmini gol (Poisson) | Base | ✅ Aktif |
-| **Result** | 55 feature (52+3 meta) | P(Home/Draw/Away) | Stacked | ✅ Aktif |
-| **Over/Under** | 49 feature (46+3 meta) | P(Over/Under 2.5) | Stacked | ✅ Aktif |
+| **Home Goals** | 36 feature | Tahmini gol (Poisson) | Base | ✅ Aktif |
+| **Away Goals** | 36 feature | Tahmini gol (Poisson) | Base | ✅ Aktif |
+| **Result** | 28 feature (25+3 meta) | P(Home/Draw/Away) | Stacked | ✅ Aktif |
+| **Over/Under** | 26 feature (23+3 meta) | P(Over/Under 2.5) | Stacked | ✅ Aktif |
 
 ## 56 Feature Kategorileri
 
@@ -99,15 +99,20 @@
 | 14 | Stacking Ensemble (cascade: goals → result/over25) | ✅ |
 | 15 | Draw bias optimization (0.03) | ✅ |
 
-## 🔜 Gelecek İyileştirmeler (Phase 3)
+### Phase 3 Tamamlananlar
+
+| # | Görev | Durum |
+|---|-------|-------|
+| 16 | Feature selection/pruning (52→25, 43→36, 46→23) | ✅ |
+| 17 | Probability calibration (XGBoost zaten iyi kalibre) | ✅ |
+| 18 | SHAP explanations (TreeSHAP, 4 model) | ✅ |
+| 19 | LightGBM / CatBoost benchmark (XGBoost en iyi) | ✅ |
+
+## 🔜 Gelecek İyileştirmeler (Phase 3 — Kalan)
 
 | # | Görev | Beklenen Katkı | Zorluk |
 |---|-------|---------------|--------|
-| 1 | Feature selection/pruning | +0.5-1% | 🟢 Kolay |
-| 2 | Probability calibration (Platt/Isotonic) | reliability ↑ | 🟡 Orta |
-| 3 | SHAP explanations | interpretability | 🟡 Orta |
-| 4 | LightGBM / CatBoost benchmark | +0-2% | 🟡 Orta |
-| 5 | Injury/lineup data (agent layer) | +3-5% | 🔴 Zor |
+| 1 | Injury/lineup data (agent layer) | +3-5% | 🔴 Zor |
 
 ## Veri Özeti
 
@@ -130,8 +135,12 @@ python analysis/feature_importance.py           # Feature Importance
 python analysis/compare_baseline_vs_improved.py # Karşılaştırma
 python analysis/optuna_tuning.py                # Optuna Bayesian tuning (260 trial)
 python TEST_2/train_ensemble.py                 # Stacking ensemble eğitimi
+python analysis/feature_selection.py             # Feature selection/pruning
+python analysis/calibration_analysis.py          # Probability calibration
+python analysis/shap_analysis.py                 # SHAP explanations
+python analysis/model_benchmark.py               # LightGBM/CatBoost benchmark
 ```
 
 ---
 
-**Durum:** Phase 2 tamamlandı (Stacking Ensemble + Optuna) | **Son güncelleme:** Şubat 2026
+**Durum:** Phase 3 devam ediyor (4/6 tamamlandı) | **Son güncelleme:** Şubat 2026
