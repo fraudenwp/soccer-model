@@ -24,8 +24,7 @@ STEPS = {
     "elo":           "features/elo_update.py",
     "latest_elo":    "features/latest_elo.py",
     # Feature engineering
-    "training_1":    "features/training_1.py",
-    "training_2":    "features/training_2.py",
+    "training":      "features/training_2.py",
     "merge":         "features/merge_datasets.py",
     # Doğrulama
     "validate":      "features/data_validation.py",
@@ -34,9 +33,9 @@ STEPS = {
     # Feature selection / pruning (Phase 3)
     "prune":         "analysis/feature_selection.py",
     # Ensemble training
-    "ensemble":      "TEST_2/train_ensemble.py",
-    # Evaluation
-    "evaluate":      "TEST_1/models_evaluation.py",
+    "ensemble":      "training/train_ensemble.py",
+    # Evaluation (walk-forward CV)
+    "evaluate":      "analysis/walk_forward_cv.py",
     # Cross validation
     "cv":            "analysis/walk_forward_cv.py",
     # Phase 3 Analysis
@@ -50,7 +49,7 @@ STEPS = {
 STEP_ORDER = [
     "match_data", "standings", "seasons_merge",
     "starting_elo", "elo", "latest_elo",
-    "training_1", "training_2", "merge",
+    "training", "merge",
     "validate",
 ]
 

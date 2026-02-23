@@ -9,7 +9,7 @@ router = APIRouter(tags=["Data"])
 
 
 @router.get("/teams", response_model=TeamsResponse)
-def list_teams():
+async def list_teams():
     """
     Returns all team IDs currently active in the ELO dataset.
     These are the valid values for home_team_id and away_team_id in /predict.

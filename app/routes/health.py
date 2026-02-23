@@ -9,7 +9,7 @@ router = APIRouter(tags=["Monitoring"])
 
 
 @router.get("/health", response_model=HealthResponse)
-def health_check():
+async def health_check():
     """
     Liveness probe. Returns 200 if the service is up and models are loaded.
     Docker healthcheck polls this endpoint.
