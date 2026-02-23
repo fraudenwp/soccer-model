@@ -113,6 +113,17 @@ for season_id, season_df in df.groupby("season_id"):
                     'clean_sheets': 0,
                     'goals_scored_last5': [],
                     'goals_conceded_last5': [],
+                    # --- Phase 2: Venue-specific stats ---
+                    'home_played': 0,
+                    'home_points': 0,
+                    'home_goals_scored': 0,
+                    'home_goals_conceded': 0,
+                    'away_played': 0,
+                    'away_points': 0,
+                    'away_goals_scored': 0,
+                    'away_goals_conceded': 0,
+                    # --- Phase 2: Fixture congestion ---
+                    'last_match_date': None,
                 }
         
         # --- A) MAÇ ÖNCESİ DURUMU KAYDET (SNAPSHOT) ---
@@ -124,6 +135,32 @@ for season_id, season_df in df.groupby("season_id"):
 
         h_played = max(hs['played'], 1)
         a_played = max(aws['played'], 1)
+
+        # --- Phase 2: Venue-specific PPG/GD ---
+        h_home_played = max(hs['home_played'], 1)
+        a_away_played = max(aws['away_played'], 1)
+        
+        home_home_ppg = hs['home_points'] / h_home_played
+        home_home_gd = (hs['home_goals_scored'] - hs['home_goals_conceded']) / h_home_played
+        home_home_gpg = hs['home_goals_scored'] / h_home_played
+        home_home_cpg = hs['home_goals_conceded'] / h_home_played
+        
+        away_away_ppg = aws['away_points'] / a_away_played
+        away_away_gd = (aws['away_goals_scored'] - aws['away_goals_conceded']) / a_away_played
+        away_away_gpg = aws['away_goals_scored'] / a_away_played
+        away_away_cpg = aws['away_goals_conceded'] / a_away_played
+
+        # --- Phase 2: Fixture congestion ---
+        match_date = row['date']
+        if hs['last_match_date'] is not None:
+            home_days_rest = (match_date - hs['last_match_date']).days
+        else:
+            home_days_rest = 14  # Default: 2 hafta (sezon başı)
+        
+        if aws['last_match_date'] is not None:
+            away_days_rest = (match_date - aws['last_match_date']).days
+        else:
+            away_days_rest = 14
 
         # ─── Poisson Feature'ları (maç öncesi durum) ───
         league_avg_home = 1.4
@@ -197,6 +234,18 @@ for season_id, season_df in df.groupby("season_id"):
             "pois_away_p1": pois_away_p1,
             "pois_draw_prob": draw_prob,
             "expected_total_goals": expected_total,
+            # --- Phase 2: Venue-specific ---
+            "home_home_ppg": home_home_ppg,
+            "home_home_gd_per_game": home_home_gd,
+            "home_home_goals_per_game": home_home_gpg,
+            "home_home_conceded_per_game": home_home_cpg,
+            "away_away_ppg": away_away_ppg,
+            "away_away_gd_per_game": away_away_gd,
+            "away_away_goals_per_game": away_away_gpg,
+            "away_away_conceded_per_game": away_away_cpg,
+            # --- Phase 2: Fixture congestion ---
+            "home_days_rest": home_days_rest,
+            "away_days_rest": away_days_rest,
         })
         
         # --- B) MAÇ SONRASI GÜNCELLEME (UPDATE) ---
@@ -228,6 +277,21 @@ for season_id, season_df in df.groupby("season_id"):
         # Puanları ekle
         team_stats[home]['points'] += h_points_match
         team_stats[away]['points'] += a_points_match
+
+        # --- Phase 2: Venue-specific update ---
+        team_stats[home]['home_played'] += 1
+        team_stats[home]['home_points'] += h_points_match
+        team_stats[home]['home_goals_scored'] += hg
+        team_stats[home]['home_goals_conceded'] += ag
+        
+        team_stats[away]['away_played'] += 1
+        team_stats[away]['away_points'] += a_points_match
+        team_stats[away]['away_goals_scored'] += ag
+        team_stats[away]['away_goals_conceded'] += hg
+
+        # --- Phase 2: Update last match date ---
+        team_stats[home]['last_match_date'] = match_date
+        team_stats[away]['last_match_date'] = match_date
 
         # Beraberlik sayacı
         if hg == ag:
@@ -295,6 +359,12 @@ df["elo_diff_abs"] = df["elo_diff"].abs()
 # Toplam beraberlik oranı (iki takımın ortalama draw rate'i)
 df["combined_draw_rate"] = (df["home_draw_rate"] + df["away_draw_rate"]) / 2
 
+# --- Phase 2: Venue PPG farkı ---
+df["venue_ppg_diff"] = df["home_home_ppg"] - df["away_away_ppg"]
+
+# --- Phase 2: Dinlenme farkı ---
+df["rest_diff"] = df["home_days_rest"] - df["away_days_rest"]
+
 # --- 5. TARGET (HEDEF DEĞİŞKEN) ---
 # XGBoost/LGBM Sınıflandırma için standart format: 0, 1, 2
 # 0: Away Win
@@ -345,13 +415,21 @@ cols_to_keep = [
     "pois_home_p0", "pois_away_p0",
     "pois_home_p1", "pois_away_p1",
     "pois_draw_prob", "expected_total_goals",
+    # --- Phase 2: Venue-specific ---
+    "home_home_ppg", "home_home_gd_per_game",
+    "home_home_goals_per_game", "home_home_conceded_per_game",
+    "away_away_ppg", "away_away_gd_per_game",
+    "away_away_goals_per_game", "away_away_conceded_per_game",
+    "venue_ppg_diff",
+    # --- Phase 2: Fixture congestion ---
+    "home_days_rest", "away_days_rest", "rest_diff",
     "target_class"
 ]
 # Eğer tüm sütunlar kalsın istiyorsanız alttaki satırı silin
 df = df[cols_to_keep]
 
 print(f"Dataset hazır. Satır sayısı: {len(df)}")
-print(f"Feature sayısı: {len(cols_to_keep) - 8}")  # fixture_id, season_id, date, teams, goals, target çıkar
+print(f"Feature sayısı: {len(cols_to_keep) - 8}")  # fixture_id, season_id, date, teams, goals, target çıkar (8 non-feature col)
 print(f"Sınıf dağılımı:\n{df['target_class'].value_counts().sort_index()}")
 print(df.head())
 

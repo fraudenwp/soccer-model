@@ -29,6 +29,10 @@ STEPS = {
     "merge":         "features/merge_datasets.py",
     # Doğrulama
     "validate":      "features/data_validation.py",
+    # Hyperparameter tuning (Optuna)
+    "tune":          "analysis/optuna_tuning.py",
+    # Ensemble training
+    "ensemble":      "TEST_2/train_ensemble.py",
     # Evaluation
     "evaluate":      "TEST_1/models_evaluation.py",
     # Cross validation
@@ -44,6 +48,7 @@ STEP_ORDER = [
     "validate",
 ]
 
+TRAIN_STEPS = ["tune", "ensemble"]
 EVAL_STEPS = ["evaluate", "cv", "compare"]
 
 
@@ -74,6 +79,7 @@ def main():
     parser.add_argument("--step", help="Çalıştırılacak adım (veya 'all')")
     parser.add_argument("--from-step", help="Bu adımdan itibaren çalıştır")
     parser.add_argument("--eval", action="store_true", help="Evaluation adımlarını da çalıştır")
+    parser.add_argument("--train", action="store_true", help="Optuna tuning + Ensemble eğitimi çalıştır")
     parser.add_argument("--list", action="store_true", help="Tüm adımları listele")
     args = parser.parse_args()
 
@@ -88,7 +94,7 @@ def main():
 
     if args.step:
         if args.step == "all":
-            steps = STEP_ORDER + (EVAL_STEPS if args.eval else [])
+            steps = STEP_ORDER + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else [])
         elif args.step in STEPS:
             steps = [args.step]
         else:
@@ -100,9 +106,9 @@ def main():
             print(f"[!] Bilinmeyen adım: {args.from_step}")
             return
         idx = STEP_ORDER.index(args.from_step)
-        steps = STEP_ORDER[idx:] + (EVAL_STEPS if args.eval else [])
+        steps = STEP_ORDER[idx:] + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else [])
     else:
-        steps = STEP_ORDER + (EVAL_STEPS if args.eval else [])
+        steps = STEP_ORDER + (TRAIN_STEPS if args.train else []) + (EVAL_STEPS if args.eval else [])
 
     print("=" * 60)
     print("SOCCER MODEL PIPELINE")

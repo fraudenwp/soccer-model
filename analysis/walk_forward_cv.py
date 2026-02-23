@@ -3,6 +3,7 @@ Sezon bazlı Walk-Forward Cross Validation.
 Her fold'da önceki sezonlarla eğitip sonraki sezonla test eder.
 Çalıştırma: python analysis/walk_forward_cv.py
 """
+import json
 import pandas as pd
 import numpy as np
 from xgboost import XGBClassifier, XGBRegressor
@@ -14,6 +15,18 @@ from sklearn.metrics import (
 from pathlib import Path
 
 DATASET = "data/final_training_dataset_2.parquet"
+PARAMS_PATH = Path("models2/best_hyperparameters.json")
+
+
+def _load_best_params() -> dict:
+    """Load Optuna-tuned hyperparameters if available."""
+    if PARAMS_PATH.exists():
+        with open(PARAMS_PATH) as f:
+            params = json.load(f)
+        print(f"  ✅ Optuna parametreleri yüklendi: {PARAMS_PATH}")
+        return params
+    print("  [~] Optuna parametreleri bulunamadı, varsayılan parametreler kullanılacak.")
+    return {}
 
 RESULT_FEATURES = [
     "elo_diff", "elo_diff_abs", "ppg_diff",
@@ -32,9 +45,18 @@ RESULT_FEATURES = [
     "h2h_matches", "h2h_home_wins", "h2h_away_wins", "h2h_draws",
     "h2h_home_win_rate", "h2h_draw_rate",
     "h2h_home_goals_avg", "h2h_away_goals_avg",
+    # Phase 2: Venue-specific
+    "home_home_ppg", "home_home_gd_per_game",
+    "home_home_goals_per_game", "home_home_conceded_per_game",
+    "away_away_ppg", "away_away_gd_per_game",
+    "away_away_goals_per_game", "away_away_conceded_per_game",
+    "venue_ppg_diff",
+    # Phase 2: Fixture congestion
+    "home_days_rest", "away_days_rest", "rest_diff",
 ]
 
-RESULT_PARAMS = {
+# Varsayılan parametreler (Optuna ile override edilir)
+_DEFAULT_RESULT_PARAMS = {
     "objective": "multi:softprob",
     "num_class": 3,
     "n_estimators": 2000,
@@ -62,6 +84,18 @@ def walk_forward_result():
     missing = set(RESULT_FEATURES) - set(feats)
     if missing:
         print(f"  [~] Eksik feature'lar atlanıyor: {missing}")
+
+    # Optuna parametrelerini yükle
+    best_params = _load_best_params()
+    RESULT_PARAMS = {**_DEFAULT_RESULT_PARAMS}
+    if "result_model" in best_params:
+        optuna_p = best_params["result_model"]
+        for k, v in optuna_p.items():
+            if k in ("n_estimators", "max_depth", "min_child_weight"):
+                RESULT_PARAMS[k] = int(v)
+            else:
+                RESULT_PARAMS[k] = float(v)
+        print(f"  → Optuna result params uygulandı")
 
     seasons = sorted(df["season_id"].unique())
     print(f"Toplam {len(seasons)} sezon: {seasons}")
@@ -163,13 +197,25 @@ def walk_forward_over25():
 
         ratio = float(np.sum(y_train == 0)) / max(np.sum(y_train == 1), 1)
 
-        model = XGBClassifier(
-            n_estimators=1500, max_depth=4, learning_rate=0.02,
-            subsample=0.8, colsample_bytree=0.8, min_child_weight=5,
-            reg_lambda=1.0, scale_pos_weight=ratio,
-            early_stopping_rounds=80, eval_metric="logloss",
-            random_state=42, verbosity=0,
-        )
+        # Over25 Optuna parametreleri
+        best_params = _load_best_params() if i == min_train_seasons else best_params
+        over_p = best_params.get("over25_model", {})
+        over_params = {
+            "n_estimators": int(over_p.get("n_estimators", 1500)),
+            "max_depth": int(over_p.get("max_depth", 4)),
+            "learning_rate": float(over_p.get("learning_rate", 0.02)),
+            "subsample": float(over_p.get("subsample", 0.8)),
+            "colsample_bytree": float(over_p.get("colsample_bytree", 0.8)),
+            "min_child_weight": int(over_p.get("min_child_weight", 5)),
+            "reg_lambda": float(over_p.get("reg_lambda", 1.0)),
+            "scale_pos_weight": float(over_p.get("scale_pos_weight", ratio)),
+            "early_stopping_rounds": 80,
+            "eval_metric": "logloss",
+            "random_state": 42,
+            "verbosity": 0,
+        }
+
+        model = XGBClassifier(**over_params)
         model.fit(X_train, y_train, eval_set=[(X_test, y_test)], verbose=False)
 
         proba = model.predict_proba(X_test)[:, 1]
@@ -213,6 +259,14 @@ def walk_forward_goals():
         "pois_home_p0", "pois_away_p0", "pois_home_p1", "pois_away_p1",
         "pois_draw_prob", "expected_total_goals",
         "h2h_home_goals_avg", "h2h_away_goals_avg",
+        # Phase 2: Venue-specific
+        "home_home_ppg", "home_home_gd_per_game",
+        "home_home_goals_per_game", "home_home_conceded_per_game",
+        "away_away_ppg", "away_away_gd_per_game",
+        "away_away_goals_per_game", "away_away_conceded_per_game",
+        "venue_ppg_diff",
+        # Phase 2: Fixture congestion
+        "home_days_rest", "away_days_rest", "rest_diff",
     ]
     feats = [f for f in goals_feats_candidate if f in df.columns]
     seasons = sorted(df["season_id"].unique())
@@ -235,13 +289,25 @@ def walk_forward_goals():
             if len(test_df) < 10:
                 continue
 
-            model = XGBRegressor(
-                objective="count:poisson", n_estimators=1500,
-                max_depth=4, learning_rate=0.02,
-                subsample=0.8, colsample_bytree=0.8, min_child_weight=5,
-                reg_lambda=1.0, early_stopping_rounds=80,
-                random_state=42, verbosity=0,
-            )
+            # Goals Optuna parametreleri
+            goals_key = "home_goals_model" if target_col == "home_goals" else "away_goals_model"
+            best_params = _load_best_params() if (i == min_train_seasons and target_col == "home_goals") else best_params
+            gp = best_params.get(goals_key, {})
+            goals_params = {
+                "objective": "count:poisson",
+                "n_estimators": int(gp.get("n_estimators", 1500)),
+                "max_depth": int(gp.get("max_depth", 4)),
+                "learning_rate": float(gp.get("learning_rate", 0.02)),
+                "subsample": float(gp.get("subsample", 0.8)),
+                "colsample_bytree": float(gp.get("colsample_bytree", 0.8)),
+                "min_child_weight": int(gp.get("min_child_weight", 5)),
+                "reg_lambda": float(gp.get("reg_lambda", 1.0)),
+                "early_stopping_rounds": 80,
+                "random_state": 42,
+                "verbosity": 0,
+            }
+
+            model = XGBRegressor(**goals_params)
             model.fit(
                 train_df[feats], train_df[target_col],
                 eval_set=[(test_df[feats], test_df[target_col])],

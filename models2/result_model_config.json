@@ -1,5 +1,5 @@
 {
-  "draw_bias": 0.0,
+  "draw_bias": 0.03,
   "features": [
     "elo_diff",
     "elo_diff_abs",
@@ -40,6 +40,27 @@
     "h2h_home_win_rate",
     "h2h_draw_rate",
     "h2h_home_goals_avg",
-    "h2h_away_goals_avg"
-  ]
+    "h2h_away_goals_avg",
+    "home_home_ppg",
+    "home_home_gd_per_game",
+    "home_home_goals_per_game",
+    "home_home_conceded_per_game",
+    "away_away_ppg",
+    "away_away_gd_per_game",
+    "away_away_goals_per_game",
+    "away_away_conceded_per_game",
+    "venue_ppg_diff",
+    "home_days_rest",
+    "away_days_rest",
+    "rest_diff",
+    "pred_home_goals",
+    "pred_away_goals",
+    "pred_total_goals"
+  ],
+  "meta_features": [
+    "pred_home_goals",
+    "pred_away_goals",
+    "pred_total_goals"
+  ],
+  "stacking": true
 }
