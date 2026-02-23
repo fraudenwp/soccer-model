@@ -2,8 +2,8 @@
 
 **Son Güncelleme:** Şubat 2026
 **Proje:** Türkiye Süper Lig Maç Tahmin Modeli
-**Versiyon:** TEST_2 (4 model, 40 feature)
-**Durum:** Phase 1 tamamlandı, Phase 2 planlanıyor
+**Versiyon:** TEST_2 (4 model → stacking ensemble, 56 feature)
+**Durum:** Phase 2 tamamlandı
 
 ---
 
@@ -11,15 +11,15 @@
 
 | Alan | Puan | Açıklama |
 |------|------|----------|
-| **Mimari** | 8/10 | 4 bağımsız XGBoost model, FastAPI REST API, Docker deployment |
-| **Feature Engineering** | 8/10 | 40 feature: ELO, form, H2H, Poisson, gol istatistik |
-| **Model Eğitimi** | 7.5/10 | Doğru objective'ler, class weighting, early stopping |
+| **Mimari** | 9/10 | Stacking Ensemble + cascade inference, FastAPI REST API, Docker deployment |
+| **Feature Engineering** | 9/10 | 56 feature + venue-split + congestion + meta-features |
+| **Model Eğitimi** | 8.5/10 | Optuna Bayesian + stacking + balanced weighting |
 | **Validasyon** | 8/10 | 15-fold walk-forward CV (sezon bazlı) + holdout set |
 | **Değerlendirme** | 8/10 | Accuracy, LogLoss, F1, AUC, MAE + feature importance |
 | **Production** | 8/10 | Docker, FastAPI, lifespan startup, <100ms inference |
-| **İyileştirme Potansiyeli** | 7/10 | Ensemble, Optuna tuning, fixture congestion, injury agent |
+| **İyileştirme Potansiyeli** | 7/10 | Feature pruning, calibration, SHAP, LightGBM benchmark |
 
-**Genel Skor: 8/10** — Sağlam altyapı, Phase 2 ile daha da güçlendirilebilir.
+**Genel Skor: 8.5/10** — Phase 2 tamamlandı: stacking ensemble + Optuna tuning + 56 feature.
 
 ---
 
@@ -37,23 +37,33 @@
 | Home Goals | MAE | 0.9866 | **0.9780** | **-0.9%** |
 | Away Goals | MAE | 0.8731 | 0.8735 | ≈0 |
 
-### Walk-Forward Cross Validation (15 fold)
+### Walk-Forward Cross Validation (15 fold, Optuna params)
 
 | Model | Ortalama | ± Std |
 |-------|----------|-------|
-| Result Accuracy | 0.4585 | 0.032 |
-| Result Log Loss | 1.0287 | 0.028 |
-| Over 2.5 Accuracy | 0.5378 | 0.027 |
-| Over 2.5 AUC | 0.5533 | 0.031 |
-| Home Goals MAE | 0.9668 | 0.042 |
-| Away Goals MAE | 0.8465 | 0.040 |
+| Result Accuracy | 0.4758 | 0.038 |
+| Result Log Loss | 1.0266 | 0.031 |
+| Result F1 | 0.4780 | 0.036 |
+| Over 2.5 Accuracy | 0.5476 | 0.021 |
+| Over 2.5 AUC | 0.5574 | 0.028 |
+| Home Goals MAE | 0.9639 | 0.044 |
+| Away Goals MAE | 0.8458 | 0.040 |
+
+### Ensemble Evaluation (Holdout)
+
+| Model | Metrik | Değer |
+|-------|--------|-------|
+| Result | Accuracy (stacked, draw_bias=0.03) | 0.50 |
+| Result | Log Loss | 1.0027 |
+| Over 2.5 | Accuracy | 0.5523 |
+| Over 2.5 | AUC | 0.5781 |
 
 ---
 
 ## Mevcut Durum — Ne Var, Ne Yok
 
 ### ✅ Mevcut (Tamamlandı)
-- ✅ 40 feature (ELO, form multi-window, H2H, Poisson, gol stats, consistency)
+- ✅ 56 feature (ELO, form multi-window, H2H, Poisson, gol stats, consistency, venue-split, congestion, meta)
 - ✅ Dinamik K-factor ELO sistemi (goal diff bazlı)
 - ✅ Walk-Forward CV (15 fold, sezon bazlı)
 - ✅ Feature importance analizi (4 model)
@@ -64,15 +74,18 @@
 - ✅ FastAPI + Docker deployment
 - ✅ Point-in-time feature hesaplama (data leakage yok)
 - ✅ Chronological train/test split
+- ✅ Ensemble/Stacking cascade (goals → result/over25)
+- ✅ Optuna Bayesian tuning (260 trial)
+- ✅ Home/Away venue-split istatistikleri (9 feat)
+- ✅ Fixture congestion (3 feat)
+- ✅ Draw bias optimization
 
 ### ❌ Eksik / Planlanan
-- ❌ Ensemble/Stacking (goals → meta-learner)
-- ❌ Optuna hyperparameter tuning (Bayesian)
-- ❌ Home/Away split istatistikleri
-- ❌ Fixture congestion (gün sayısı)
+- ❌ Feature selection/pruning
+- ❌ Probability calibration (Platt/Isotonic)
 - ❌ SHAP explanations
-- ❌ Injury/lineup agent layer
 - ❌ LightGBM / CatBoost benchmark
+- ❌ Injury/lineup agent layer
 
 ---
 
@@ -83,7 +96,7 @@
 | Toplam maç | 6,319 |
 | Sezon | 20 (2005/06 – 2025/26) |
 | Tarih aralığı | 2006-08-04 → 2026-02-02 |
-| Feature sayısı | 40 (result), 33 (goals), 34 (over25) |
+| Feature sayısı | 55 (result: 52 base + 3 meta), 43 (home/away goals), 49 (over25: 46 base + 3 meta) |
 | Aktif takım | 18 |
 | Tarihsel takım | 49 |
 | Home Win | 2,888 (%45.7) |
@@ -92,21 +105,31 @@
 
 ---
 
-## Feature Importance — Top 5
+## Feature Importance — Top 5 (Stacking Ensemble)
 
-| Result Model | Home Goals | Away Goals | Over 2.5 |
-|-------------|------------|------------|----------|
-| elo_diff (10.6%) | elo_diff (11.7%) | elo_diff (6.4%) | elo_diff_abs (4.0%) |
-| ppg_diff (5.4%) | ppg_diff (6.7%) | ppg_diff (4.2%) | elo_diff (3.9%) |
-| elo_diff_abs (3.8%) | elo_diff_abs (3.8%) | home_avg_conceded (3.6%) | h2h_away_wins (3.2%) |
-| home_gd (2.8%) | home_goals_pg (3.4%) | home_form_last2 (3.5%) | pois_home_p1 (3.2%) |
-| home_form_last2 (2.7%) | away_ppg (3.1%) | away_goals_pg (3.4%) | away_form_last3 (3.2%) |
+### Result Model (after stacking)
+| Sıra | Feature | Importance |
+|------|---------|------------|
+| 1 | elo_diff | 4.6% |
+| 2 | pred_away_goals | 2.8% |
+| 3 | pred_home_goals | 2.6% |
+| 4 | elo_diff_abs | 2.3% |
+| 5 | pois_home_p0 | 1.9% |
+
+### Over 2.5 Model
+| Sıra | Feature | Importance |
+|------|---------|------------|
+| 1 | pred_total_goals | 3.0% |
+| 2 | elo_diff_abs | 2.6% |
+| 3 | away_avg_goals_last5 | 2.5% |
+| 4 | away_gd_per_game | 2.4% |
+| 5 | rest_diff | 2.4% |
 
 **Gözlemler:**
-- `elo_diff` tüm modellerde dominant feature
-- `ppg_diff` ikinci en güçlü sinyal
-- Poisson ve H2H features Over 2.5 modelinde özellikle etkili
-- Form features (last2) kısa vadeli momentum yakalıyor
+- `elo_diff` hâlâ dominant feature, ama stacking sonrası importance daha dengeli dağılıyor
+- Meta-features (`pred_away_goals`, `pred_home_goals`, `pred_total_goals`) top-5'e girdi — cascade çalışıyor
+- Over 2.5 modelinde `rest_diff` (fixture congestion) top-5'te — yeni feature katkı sağlıyor
+- Venue-split features (`away_avg_goals_last5`, `away_gd_per_game`) Over 2.5'te etkili
 
 ---
 
@@ -114,32 +137,29 @@
 
 ```
 Pipeline (python pipeline.py):
-  seasons_merge → elo_update → latest_elo → training_2 → merge_datasets → validation → train
+  seasons_merge → elo_update → latest_elo → training_2 → merge_datasets → validation → [tune] → ensemble
 
 API (uvicorn app.main:app):
-  Startup: 4 model + veri yükleme (lifespan)
-  ├── GET  /health     → 18 takım, model durumu
-  ├── GET  /teams      → team_id + name listesi
-  └── POST /predict    → 40 feature hesapla → 4 model predict → JSON response
+  Startup: 5 model + veri yükleme (lifespan)
+  ├── GET  /health
+  ├── GET  /teams
+  └── POST /predict → 52 base feature → goals predict → +3 meta → result/over25 predict
 
 Docker: docker-compose up --build → port 8000
 ```
 
 ---
 
-## Phase 2 Yol Haritası
+## Phase 3 Yol Haritası
 
 | Sıra | Görev | Beklenen Katkı | Efor | Öncelik |
-|------|-------|---------------|------|---------|
-| 1 | Home/Away split stats | +1-2% | 3h | 🔴 HIGH |
-| 2 | Fixture congestion | +0.5-1% | 2h | 🔴 HIGH |
-| 3 | Optuna tuning | +1-3% | 8h | 🟡 MEDIUM |
-| 4 | Ensemble/Stacking | +2-4% | 12h | 🟡 MEDIUM |
-| 5 | SHAP explanations | interpretability | 4h | 🟢 LOW |
-| 6 | LightGBM benchmark | +0-2% | 6h | 🟢 LOW |
-| 7 | Injury agent layer | +3-5% | 20h | 🟢 LOW |
-
-**Toplam Phase 2:** ~55 saat, +5-12% accuracy potansiyeli
+|------|-------|---------------|------|--------|
+| 1 | Feature selection/pruning | +1-2% | 6h | 🔴 HIGH |
+| 2 | Probability calibration (Platt/Isotonic) | +1-2% | 4h | 🔴 HIGH |
+| 3 | SHAP explanations | interpretability | 4h | 🟡 MEDIUM |
+| 4 | LightGBM / CatBoost benchmark | +0-2% | 6h | 🟡 MEDIUM |
+| 5 | Injury agent layer | +3-5% | 20h | 🟢 LOW |
+| 6 | API caching/batch | latency | 4h | 🟢 LOW |
 
 ---
 
@@ -169,4 +189,4 @@ Docker: docker-compose up --build → port 8000
 
 ---
 
-**Analiz:** Şubat 2026 | **Model:** TEST_2 | **Git Branch:** feature/improved-models
+**Analiz:** Şubat 2026 | **Model:** TEST_2 (Stacking Ensemble) | **Git Branch:** feature/improved-models

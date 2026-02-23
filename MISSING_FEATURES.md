@@ -1,6 +1,6 @@
 # ⚠️ Feature Durumu — Eklenen ve Eksik Özellikler
 
-> **Son Güncelleme:** Şubat 2026 — 40 feature aktif, 2 feature eksik kaldı.
+> **Son Güncelleme:** Şubat 2026 — 56 feature aktif (Phase 2 tamamlandı), stacking ensemble ile 3 meta-feature.
 
 ---
 
@@ -63,31 +63,42 @@ combined_draw_rate                      # İki takımın ortalama beraberlik ora
 
 ---
 
-## ❌ Hala Eksik Olan Özellikler
+## ✅ Phase 2'de Eklenen Özellikler
 
-### 1. **Fixture Congestion** (Maçlar arası gün sayısı)
+### 8. ✅ Fixture Congestion (3 feature)
 ```python
-# EKSİK: Son maçtan kaç gün geçti?
-home_days_since_last = (current_date - last_match_date).days
-away_days_since_last = ...
+home_days_rest      # Ev sahibinin son maçtan bu yana dinlenme günü
+away_days_rest      # Deplasman takımının dinlenme günü
+rest_diff           # home_days_rest - away_days_rest
 ```
-**Neden önemli?** 3 gün arayla maç → yorgun takım, 7+ gün → dinç takım
-**Beklenen katkı:** +0.5-1% accuracy
-**Zorluk:** 🟢 Kolay (5 satır kod)
-**Veri durumu:** Mevcut fixture date'lerden hesaplanabilir
+**Etki:** 3 gün arayla maç → yorgun takım, 7+ gün → dinç takım. Dinlenme farkı avantaj göstergesi.
 
-### 2. **Home/Away Split İstatistikleri**
+### 9. ✅ Home/Away Split İstatistikleri (9 feature)
 ```python
-# EKSİK: Ev/deplasman bazlı performans ayrımı
-home_ppg_at_home    # Sadece ev maçlarındaki PPG
-away_ppg_at_away    # Sadece deplasman maçlarındaki PPG
-home_gd_at_home     # Sadece ev maçlarındaki gol farkı
-away_gd_at_away     # Sadece deplasman maçlarındaki gol farkı
+home_home_ppg               # Ev sahibinin sadece ev maçlarındaki PPG
+home_home_gd_per_game       # Ev sahibinin ev maçlarındaki gol farkı/maç
+home_home_goals_per_game    # Ev sahibinin ev maçlarındaki gol/maç
+home_home_conceded_per_game # Ev sahibinin ev maçlarındaki yenilen gol/maç
+away_away_ppg               # Deplasman takımının deplasman PPG
+away_away_gd_per_game       # Deplasman gol farkı/maç
+away_away_goals_per_game    # Deplasman gol/maç
+away_away_conceded_per_game # Deplasman yenilen gol/maç
+venue_ppg_diff              # home_home_ppg - away_away_ppg
 ```
-**Neden önemli?** Bazı takımlar evde çok güçlü ama deplasanda zayıf
-**Beklenen katkı:** +1-2% accuracy
-**Zorluk:** 🟢 Kolay (20 satır kod)
-**Veri durumu:** Mevcut veriden hesaplanabilir
+**Etki:** Bazı takımlar evde çok güçlü ama deplasanda zayıf — bu ayrımı yakalar.
+
+### 10. ✅ Stacking Meta-Features (3 feature)
+```python
+pred_home_goals     # Goals modelinden tahmin edilen ev sahibi golü
+pred_away_goals     # Goals modelinden tahmin edilen deplasman golü
+pred_total_goals    # pred_home_goals + pred_away_goals
+```
+**Etki:** Cascade architecture — gol modelleri önce çalışıp result/over25 modellerine meta-feature olarak beslenir.
+
+### 11. ✅ Optuna Bayesian Tuning
+- 260 trial across 4 models (home_goals, away_goals, result, over25)
+- TPE sampler ile hyperparameter optimizasyonu
+- Walk-forward CV ile validation
 
 ---
 
@@ -122,29 +133,34 @@ away_gd_at_away     # Sadece deplasman maçlarındaki gol farkı
 
 | Feature | Durum | Katkı | Efor |
 |---------|-------|-------|------|
-| Momentum (last2/3) | ✅ Eklendi | +2-4% | — |
-| Consistency (std dev) | ✅ Eklendi | +1-2% | — |
-| H2H History (8 feat) | ✅ Eklendi | +1-2% | — |
-| Poisson (6 feat) | ✅ Eklendi | +3-5% | — |
-| Gol istatistik (8 feat) | ✅ Eklendi | +2-3% | — |
-| Beraberlik oranı (3 feat) | ✅ Eklendi | +1% | — |
-| ELO dinamik K | ✅ Eklendi | +1% | — |
-| Fixture congestion | ❌ Eksik | +0.5-1% | 🟢 2h |
-| Home/Away split | ❌ Eksik | +1-2% | 🟢 3h |
+| Momentum (last2/3) | ✅ Phase 1 | +2-4% | — |
+| Consistency (std dev) | ✅ Phase 1 | +1-2% | — |
+| H2H History (8 feat) | ✅ Phase 1 | +1-2% | — |
+| Poisson (6 feat) | ✅ Phase 1 | +3-5% | — |
+| Gol istatistik (8 feat) | ✅ Phase 1 | +2-3% | — |
+| Beraberlik oranı (3 feat) | ✅ Phase 1 | +1% | — |
+| ELO dinamik K | ✅ Phase 1 | +1% | — |
+| Fixture congestion (3 feat) | ✅ Phase 2 | +0.5-1% | — |
+| Home/Away split (9 feat) | ✅ Phase 2 | +1-2% | — |
+| Stacking meta-features (3 feat) | ✅ Phase 2 | cascade | — |
+| Optuna Bayesian tuning | ✅ Phase 2 | +2-3% | — |
 | Sakatlık verisi | ❌ Eksik | +3-5% | 🔴 20h |
 | xG / Shot data | ❌ Eksik | +2-3% | 🔴 Veri yok |
 | Hava durumu | ❌ Eksik | +0.5-1% | 🟡 API gerekli |
 
 ---
 
-## 🎯 Sonraki Adım
+## 🎯 Sonraki Adım — Phase 3
 
-**Kolay kazanımlar (5 saat):**
-1. Fixture congestion ekle (2h)
-2. Home/Away split stats ekle (3h)
+**Phase 2 tamamlandı** — 56 base feature + 3 meta-feature = 59 aktif feature.
 
-**Beklenen toplam katkı:** +1.5-3% accuracy
+**Phase 3 hedefleri:**
+1. Walk-forward CV ile tüm modellerin son performans raporlaması
+2. Feature selection / pruning (56 feature → en etkili subset)
+3. Model calibration (probability calibration for betting edge)
+4. API endpoint'lerinin yeni feature'larla güncellenmesi
 
 **Veri bağımlı (uzun vadeli):**
-3. Injury agent layer tasarla
-4. xG verisi araştır (understat, fbref scraping)
+5. Injury agent layer tasarla
+6. xG verisi araştır (understat, fbref scraping)
+7. Hava durumu API entegrasyonu

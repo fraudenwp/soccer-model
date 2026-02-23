@@ -1,6 +1,6 @@
 # ⚽ Futbol Maçı Tahmin Modeli - Docker API
 
-**XGBoost** tabanlı, **40 feature** kullanan Türkiye Süper Lig maç tahmin sistemi. 20 sezon verisiyle (2005/06 – 2025/26) eğitilmiş 4 bağımsız model, **FastAPI REST servisi** olarak sunulmaktadır.
+**XGBoost** tabanlı, **56 feature** ve **stacking ensemble** kullanan Türkiye Süper Lig maç tahmin sistemi. 20 sezon verisiyle (2005/06 – 2025/26) eğitilmiş 5 model (cascade mimari), **FastAPI REST servisi** olarak sunulmaktadır.
 
 ---
 
@@ -60,33 +60,35 @@ Tahmin yapılabilen 18 Süper Lig takımını döner.
 
 ## 🧠 Modeller
 
-4 bağımsız XGBoost modeli:
+Stacking Ensemble — 5 XGBoost model (cascade mimari):
 
-| Model | Hedef | Features | Çıktı |
-|-------|-------|----------|-------|
-| **result_model** | Maç sonucu | 40 | P(Away/Draw/Home) |
-| **home_goals_model** | Ev gol | 33 | Poisson regresyon |
-| **away_goals_model** | Dep. gol | 33 | Poisson regresyon |
-| **over25_model** | Over/Under 2.5 | 34 | P(Over 2.5) |
+| Model | Hedef | Features | Layer | Çıktı |
+|-------|-------|----------|-------|-------|
+| **home_goals_model** | Ev gol | 43 | Base | Poisson regresyon |
+| **away_goals_model** | Dep. gol | 43 | Base | Poisson regresyon |
+| **result_model** | Maç sonucu | 55 (52+3 meta) | Stacked | P(Away/Draw/Home) |
+| **over25_model** | Over/Under 2.5 | 49 (46+3 meta) | Stacked | P(Over 2.5) |
+| **meta_result_model** | Sonuç (yedek) | 55 | Stacked | Fallback |
 
 ### Model Performansı
 
-| Model | Metrik | Baseline (7 feat) | Güncel (40 feat) | Walk-Forward CV |
-|-------|--------|--------------------|-------------------|-----------------|
-| Result | Accuracy | 0.4707 | **0.5032 (+3.2%)** | 0.4585 ± 0.032 |
-| Result | Log Loss | 1.0575 | **1.0038 (-5.1%)** | 1.0287 ± 0.028 |
-| Over 2.5 | AUC | 0.5731 | **0.5784** | 0.5533 ± 0.031 |
-| Home Goals | MAE | 0.9866 | **0.9780** | 0.9668 ± 0.042 |
-| Away Goals | MAE | 0.8731 | 0.8735 | 0.8465 ± 0.040 |
+| Model | Metrik | Baseline (7 feat) | Phase 2 (56 feat, stacking) | Walk-Forward CV |
+|-------|--------|--------------------|------------------------------|------------------|
+| Result | Accuracy | 0.4707 | **0.50** | 0.4758 ± 0.038 |
+| Result | Log Loss | 1.0575 | **1.0027** | 1.0266 ± 0.031 |
+| Over 2.5 | AUC | 0.5731 | **0.5781** | 0.5574 ± 0.028 |
+| Home Goals | MAE | 0.9866 | **0.9715** | 0.9639 ± 0.044 |
+| Away Goals | MAE | 0.8731 | **0.8710** | 0.8458 ± 0.040 |
 
 ### Eğitim Verisi
 - **6,319 maç**, 20 sezon (2005/06 – 2025/26)
 - **49 takım** (tarihsel), 18 aktif (güncel sezon)
-- Kronolojik 80/20 split + 15-fold walk-forward CV
+- Kronolojik train/test split + 15-fold walk-forward CV
+- Optuna Bayesian tuning: 260 trial
 
 ---
 
-## 🔧 Feature Seti (40 adet)
+## 🔧 Feature Seti (56 adet + 3 meta)
 
 | Kategori | Features |
 |----------|----------|
@@ -99,6 +101,9 @@ Tahmin yapılabilen 18 Süper Lig takımını döner.
 | **Son 5 gol ortalaması** | `home/away_avg_goals_last5`, `home/away_avg_conceded_last5` |
 | **Poisson** | `pois_home_p0`, `pois_away_p0`, `pois_home_p1`, `pois_away_p1`, `pois_draw_prob`, `expected_total_goals` |
 | **H2H** | `h2h_matches`, `h2h_home/away_wins`, `h2h_draws`, `h2h_home_win_rate`, `h2h_draw_rate`, `h2h_home/away_goals_avg` |
+| **Venue-Split (Phase 2)** | `home_home_ppg`, `away_away_ppg`, `venue_ppg_diff`, ... (9 adet) |
+| **Fixture Congestion (Phase 2)** | `home_days_rest`, `away_days_rest`, `rest_diff` |
+| **Meta-Features (Stacking)** | `pred_home_goals`, `pred_away_goals`, `pred_total_goals` |
 
 ### ELO Sistemi
 - **Dinamik K-factor**: K=20 (1 gol fark), K=30 (2 gol), K=35+ (3+ gol)
@@ -122,7 +127,7 @@ soccer-model/
 │   │   ├── teams.py               # GET /teams
 │   │   └── predict.py             # POST /predict
 │   └── utils/
-│       ├── features.py            # Feature assembly (40 feat)
+│       ├── features.py            # Feature assembly (56 feat + stacking)
 │       └── loaders.py             # Model & data loaders
 ├── features/                      # Veri pipeline scriptleri
 │   ├── elo_update.py              # Dinamik ELO hesaplama
@@ -132,12 +137,13 @@ soccer-model/
 │   ├── data_validation.py         # Veri kalite kontrol
 │   ├── seasons_merge.py           # Sezon birleştirme
 │   └── ...
-├── models2/                       # Eğitilmiş XGBoost modelleri (.pkl)
+├── models2/                       # Stacking ensemble modelleri (5x .pkl)
 ├── data/                          # Parquet/JSON veri dosyaları
 ├── analysis/                      # Analiz & karşılaştırma
 │   ├── compare_baseline_vs_improved.py
 │   ├── walk_forward_cv.py
 │   ├── feature_importance.py
+│   ├── optuna_tuning.py
 │   └── results/                   # JSON/CSV/PNG çıktılar
 ├── tests/                         # Unit & integration testler
 │   ├── test_elo.py                # 17 ELO unit test
@@ -166,9 +172,12 @@ python pipeline.py --step 5
 
 # Adımları listele
 python pipeline.py --list
+
+# Sadece model eğitimi
+python pipeline.py --train
 ```
 
-Pipeline adımları: seasons_merge → elo_update → latest_elo → training_2 → merge_datasets → data_validation
+Pipeline adımları: seasons_merge → elo_update → latest_elo → training_2 → merge_datasets → data_validation → [tune] → ensemble
 
 ---
 
@@ -230,5 +239,5 @@ Yanıt süreleri: `/health` < 1ms, `/predict` 10-50ms
 ---
 
 **Son Güncelleme**: Şubat 2026
-**Model Sürümü**: v2.0 (40 feature, dinamik ELO)
+**Model Sürümü**: v3.0 (56 feature, stacking ensemble, Optuna)
 **XGBoost**: 3.x

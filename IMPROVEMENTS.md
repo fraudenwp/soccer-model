@@ -1,6 +1,6 @@
 # 🚀 Geliştirme Durumu ve Öneriler
 
-> **Son Güncelleme:** Şubat 2026 — Phase 1 tamamlandı. Aşağıda tamamlanan ve planlanan iyileştirmeler listelenmiştir.
+> **Son Güncelleme:** Şubat 2026 — Phase 1 + Phase 2 tamamlandı. Aşağıda tüm iyileştirmeler listelenmiştir.
 
 ---
 
@@ -34,12 +34,7 @@ Eklenen feature kategorileri:
 ### 4. ✅ Hyperparameter İyileştirme
 **Durum:** Tamamlandı | **Dosya:** `TEST_2/train_*.py`, `config.py`
 
-Güncel parametreler:
-```python
-# Result: n_estimators=2000, max_depth=4, lr=0.02, gamma=0.3
-# Goals: n_estimators=1500, max_depth=4, lr=0.02, objective=count:poisson
-# Over25: n_estimators=1500, max_depth=4, lr=0.02, scale_pos_weight=auto
-```
+Manuel seçilmiş parametreler (Phase 2'de Optuna ile optimize edildi — aşağıya bkz.)
 
 ### 5. ✅ Evaluation Framework
 **Durum:** Tamamlandı | **Dosya:** `TEST_1/models_evaluation.py`
@@ -73,111 +68,104 @@ Güncel parametreler:
 | Home Goals | MAE | 0.9866 | **0.9780** | **-0.9%** |
 | Away Goals | MAE | 0.8731 | 0.8735 | ≈0 |
 
+### Phase 2 Walk-Forward CV (Optuna + Stacking)
+
+| Model | Metrik | Phase 1 | Phase 2 | Delta |
+|-------|--------|---------|---------|-------|
+| Result | Accuracy | 0.4693 | **0.4758** | **+0.65 pp** |
+| Result | Log Loss | 1.0280 | **1.0266** | **-0.14%** |
+| Result | F1 | 0.4730 | **0.4780** | **+0.50 pp** |
+| Over 2.5 | Accuracy | 0.5367 | **0.5476** | **+1.09 pp** |
+| Over 2.5 | AUC | 0.5551 | **0.5574** | **+0.23 pp** |
+| Home Goals | MAE | 0.9682 | **0.9639** | **-0.44%** |
+| Away Goals | MAE | 0.8467 | **0.8458** | **-0.11%** |
+
 ---
 
-## 🔜 Planlanan İyileştirmeler (Phase 2)
+## ✅ Tamamlanan İyileştirmeler (Phase 2)
 
-### 1. Ensemble/Stacking Architecture
-**Zorluk:** 🔴 Zor | **Katkı:** +2-4% accuracy | **Süre:** 12 saat
+### 1. ✅ Home/Away Venue-Split İstatistikleri
+**Durum:** Tamamlandı | **Dosya:** `features/training_2.py`, `app/utils/features.py`
 
-```
-Mevcut:  4 bağımsız model (result, home_goals, away_goals, over25)
-Hedef:   Cascade: goals → meta-learner (result + over25)
-```
-
-Gol tahminlerini result/over modeline meta-feature olarak ekleme:
+9 yeni feature: Takımların sadece ev veya deplasman maçlarındaki performansı.
 ```python
-X_meta = pd.concat([X_original, pd.DataFrame({
-    'pred_home_goals': home_model.predict(X),
-    'pred_away_goals': away_model.predict(X),
-    'pred_total_goals': home_model.predict(X) + away_model.predict(X)
-})], axis=1)
-result_meta_model.fit(X_meta, y_result)
+home_home_ppg, home_home_gd_per_game, home_home_goals_per_game, home_home_conceded_per_game
+away_away_ppg, away_away_gd_per_game, away_away_goals_per_game, away_away_conceded_per_game
+venue_ppg_diff  # home_home_ppg - away_away_ppg
 ```
 
-### 2. Optuna Hyperparameter Tuning
-**Zorluk:** 🟡 Orta | **Katkı:** +1-3% | **Süre:** 8 saat
+### 2. ✅ Fixture Congestion
+**Durum:** Tamamlandı | **Dosya:** `features/training_2.py`, `app/utils/features.py`
 
-Mevcut grid search yerine Bayesian optimization:
+3 yeni feature: Maçlar arası dinlenme süresi.
 ```python
-import optuna
-def objective(trial):
-    params = {
-        'max_depth': trial.suggest_int('max_depth', 3, 7),
-        'learning_rate': trial.suggest_float('learning_rate', 0.01, 0.1, log=True),
-        'subsample': trial.suggest_float('subsample', 0.6, 0.95),
-    }
-    # Walk-forward CV ile değerlendir
-    return cv_score
+home_days_rest, away_days_rest, rest_diff
 ```
 
-### 3. Home/Away Split İstatistikleri
-**Zorluk:** 🟢 Kolay | **Katkı:** +1-2% | **Süre:** 3 saat
+### 3. ✅ Optuna Bayesian Hyperparameter Tuning
+**Durum:** Tamamlandı | **Dosya:** `analysis/optuna_tuning.py`
 
-```python
-# Mevcut: home_ppg = sezon genel ortalaması
-# Yeni: home_ppg_at_home = sadece ev maçlarındaki ortalama
-#       away_ppg_at_away = sadece deplasman maçlarındaki ortalama
+- 260 trial (80 result + 60 home + 60 away + 60 over25)
+- Walk-forward CV objective fonksiyonları
+- Parametreler: `models2/best_hyperparameters.json`
+
+Önemli bulgular:
+- Daha güçlü regularizasyon gerekli (reg_lambda: 1.0 → 2.97-4.87)
+- Daha küçük subsample (~0.60-0.78) overfitting'i azaltıyor
+- Over 2.5 modelinde en büyük iyileşme (+1.09pp accuracy, +2% AUC)
+
+### 4. ✅ Ensemble/Stacking Architecture
+**Durum:** Tamamlandı | **Dosya:** `TEST_2/train_ensemble.py`, `app/routes/predict.py`
+
+Cascade mimari:
+```
+Goals Models (base) → pred_home_goals, pred_away_goals, pred_total_goals
+                           ↓ meta-features
+Result Model (stacked) = 52 base + 3 meta = 55 feature
+Over25 Model (stacked) = 46 base + 3 meta = 49 feature
 ```
 
-### 4. Fixture Congestion
-**Zorluk:** 🟢 Kolay | **Katkı:** +0.5-1% | **Süre:** 2 saat
+- Walk-forward OOF predictions ile meta-feature üretimi
+- Draw bias optimization (0.03)
+- API cascade inference desteği
 
-```python
-# Son maçtan kaç gün geçti?
-df['home_days_since_last'] = (current_date - last_match_date).days
-df['away_days_since_last'] = ...
-```
+---
 
-### 5. SHAP Explanations
+## 🔜 Planlanan İyileştirmeler (Phase 3)
+
+### 1. Feature Selection / Pruning
+**Zorluk:** 🟢 Kolay | **Katkı:** +0.5-1% | **Süre:** 4 saat
+
+56 feature fazla olabilir — düşük importance olanları çıkararak overfitting azaltma.
+
+### 2. Probability Calibration
+**Zorluk:** 🟡 Orta | **Katkı:** reliability ↑ | **Süre:** 4 saat
+
+Platt scaling veya Isotonic regression ile olasılık kalibrasyonu.
+
+### 3. SHAP Explanations
 **Zorluk:** 🟡 Orta | **Katkı:** interpretability | **Süre:** 4 saat
 
-```python
-import shap
-explainer = shap.TreeExplainer(model)
-shap_values = explainer.shap_values(X_test)
-shap.summary_plot(shap_values, X_test)
-```
-
-### 6. Injury/Lineup Data (Agent Layer)
-**Zorluk:** 🔴 Zor | **Katkı:** +3-5% | **Süre:** 20 saat
-
-Model katmanına değil agent katmanına eklenmesi önerilir:
-- Model → base olasılık üretir
-- Agent → sakatlık/kadro bilgisine göre olasılığı ayarlar
-- Neden: Sakatlık verisi gerçek zamanlı, model eğitimi statik
-
-### 7. LightGBM / CatBoost Denemeleri
+### 4. LightGBM / CatBoost Benchmark
 **Zorluk:** 🟡 Orta | **Katkı:** +0-2% | **Süre:** 6 saat
 
-XGBoost alternatifi olarak benchmark:
-```python
-import lightgbm as lgb
-model = lgb.LGBMClassifier(n_estimators=1500, max_depth=4, learning_rate=0.02)
-```
+### 5. Injury/Lineup Agent Layer
+**Zorluk:** 🔴 Zor | **Katkı:** +3-5% | **Süre:** 20 saat
 
-### 8. API Optimizasyonları
+### 6. API Optimizasyonları
 **Zorluk:** 🟢 Kolay | **Katkı:** latency ↓ | **Süre:** 4 saat
-
-- `@lru_cache` ile response caching
-- `POST /predict-batch` endpoint (çoklu maç)
-- Model warmup at startup
 
 ---
 
-## 📋 Öncelik Sırası (Phase 2)
+## 📋 Öncelik Sırası (Phase 3)
 
 | Sıra | Görev | Katkı | Efor | ROI |
 |------|-------|-------|------|-----|
-| 1 | Home/Away split stats | +1-2% | 3h | ⭐⭐⭐ |
-| 2 | Fixture congestion | +0.5-1% | 2h | ⭐⭐⭐ |
-| 3 | Optuna tuning | +1-3% | 8h | ⭐⭐ |
-| 4 | Ensemble/Stacking | +2-4% | 12h | ⭐⭐ |
-| 5 | SHAP explanations | 0% | 4h | ⭐ |
-| 6 | LightGBM denemeleri | +0-2% | 6h | ⭐ |
-| 7 | Injury agent layer | +3-5% | 20h | ⭐ |
-| 8 | API optimization | speed | 4h | ⭐ |
+| 1 | Feature selection/pruning | +0.5-1% | 4h | ⭐⭐⭐ |
+| 2 | Probability calibration | reliability | 4h | ⭐⭐⭐ |
+| 3 | SHAP explanations | interpretability | 4h | ⭐⭐ |
+| 4 | LightGBM benchmark | +0-2% | 6h | ⭐⭐ |
+| 5 | Injury agent layer | +3-5% | 20h | ⭐ |
+| 6 | API optimization | speed | 4h | ⭐ |
 
----
-
-**Toplam Phase 2 tahmini:** ~60 saat, +5-12% accuracy potansiyeli
+**Toplam Phase 3 tahmini:** ~42 saat

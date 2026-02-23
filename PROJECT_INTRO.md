@@ -27,7 +27,7 @@ features/merge_datasets.py           # V1+V2 birleştir → final_training_datas
   ↓
 features/data_validation.py          # Kalite kontrol (null, range, duplicate)
   ↓
-TEST_2/train_*.py                    # Model eğitimi → models2/*.pkl
+TEST_2/train_ensemble.py             # Stacking ensemble eğitimi → models2/*.pkl
 ```
 
 Pipeline tek komutla çalıştırılabilir:
@@ -35,6 +35,7 @@ Pipeline tek komutla çalıştırılabilir:
 python pipeline.py                   # Tüm adımlar
 python pipeline.py --from-step 3     # Belirli adımdan başla
 python pipeline.py --list            # Adımları listele
+python pipeline.py --train           # Sadece model eğitimi (tune + ensemble)
 ```
 
 ---
@@ -66,9 +67,9 @@ new_elo = 0.75 * old_elo + 0.25 * 1500
 
 ---
 
-## 🔧 Feature Engineering (40 Feature)
+## 🔧 Feature Engineering (56 Feature)
 
-Her maç için 40 feature hesaplanır. Tüm features **point-in-time** hesaplanır (data leakage yok).
+Her maç için 56 feature hesaplanır (+ 3 meta-feature stacking ile). Tüm features **point-in-time** hesaplanır (data leakage yok).
 
 ### 1. ELO Features (2)
 - `elo_diff`: home_elo - away_elo
@@ -113,39 +114,55 @@ Son 10 karşılaşmadan türetilir (cross-season):
 - `h2h_home_win_rate`, `h2h_draw_rate`
 - `h2h_home_goals_avg`, `h2h_away_goals_avg`
 
+### 9. Venue-Split İstatistikleri — Phase 2 (9)
+Takımların sadece ev veya deplasman maçlarındaki performansı:
+- `home_home_ppg` / `away_away_ppg`: Venue-specific PPG
+- `home_home_gd_per_game` / `away_away_gd_per_game`: Venue-specific gol farkı
+- `home_home_goals_per_game` / `away_away_goals_per_game`: Venue-specific atılan gol
+- `home_home_conceded_per_game` / `away_away_conceded_per_game`: Venue-specific yenilen gol
+- `venue_ppg_diff`: home_home_ppg - away_away_ppg
+
+### 10. Fixture Congestion — Phase 2 (3)
+- `home_days_rest` / `away_days_rest`: Son maçtan bu yana geçen gün
+- `rest_diff`: home_days_rest - away_days_rest
+
+### 11. Stacking Meta-Features — Phase 2 (3)
+Gol modellerinin tahminleri, result ve over25 modellerine cascade olarak beslenir:
+- `pred_home_goals`: Home goals modelinin tahmini
+- `pred_away_goals`: Away goals modelinin tahmini
+- `pred_total_goals`: pred_home + pred_away
+
 ---
 
 ## 🎯 Model Eğitim Detayları
 
-### Result Model (XGBClassifier)
+### Result Model (XGBClassifier — Stacked)
 ```
 objective: multi:softprob  |  num_class: 3
-n_estimators: 2000  |  max_depth: 4  |  learning_rate: 0.02
-gamma: 0.3  |  min_child_weight: 5
-subsample: 0.75  |  colsample_bytree: 0.7
-reg_alpha: 0.05  |  reg_lambda: 2.0
-early_stopping_rounds: 100
+Features: 55 (52 base + 3 meta-features)
+Optuna-tuned: n_estimators=800, max_depth=5, lr=0.021
+subsample: 0.60  |  colsample_bytree: 0.72
+reg_alpha: 0.018  |  reg_lambda: 2.97
+early_stopping_rounds: 100  |  draw_bias: 0.03
 Class weighting: compute_sample_weight("balanced")
 ```
 **Sınıflar:** 0 = Deplasman, 1 = Beraberlik, 2 = Ev Sahibi
 
-### Goals Models (XGBRegressor)
+### Goals Models (XGBRegressor — Base Layer)
 ```
-objective: count:poisson  |  n_estimators: 1500
-max_depth: 4  |  learning_rate: 0.02
-subsample: 0.8  |  colsample_bytree: 0.8
-min_child_weight: 5  |  reg_lambda: 1.0
+objective: count:poisson  |  Features: 43
+Home: n_estimators=1800, max_depth=3, lr=0.075, reg_lambda=0.58
+Away: n_estimators=2400, max_depth=3, lr=0.007, reg_lambda=3.64
+Parametreler Optuna Bayesian tuning ile optimize edildi (260 trial)
 early_stopping_rounds: 80
-Features: 33 (draw-related features hariç)
 ```
 
-### Over 2.5 Model (XGBClassifier)
+### Over 2.5 Model (XGBClassifier — Stacked)
 ```
-objective: binary:logistic  |  n_estimators: 1500
-max_depth: 4  |  learning_rate: 0.02
-scale_pos_weight: auto (class ratio)
-early_stopping_rounds: 80
-Features: 34
+objective: binary:logistic  |  Features: 49 (46 base + 3 meta)
+Optuna-tuned: n_estimators=2100, max_depth=3, lr=0.031
+min_child_weight: 12  |  reg_lambda: 4.87
+scale_pos_weight: 1.04  |  early_stopping_rounds: 80
 ```
 
 ---
@@ -168,22 +185,23 @@ Features: 34
 
 | Model | Ortalama | Std Dev |
 |-------|----------|---------|
-| Result Accuracy | 0.4585 | ± 0.032 |
-| Result Log Loss | 1.0287 | ± 0.028 |
-| Over 2.5 Accuracy | 0.5378 | ± 0.027 |
-| Over 2.5 AUC | 0.5533 | ± 0.031 |
-| Home Goals MAE | 0.9668 | ± 0.042 |
-| Away Goals MAE | 0.8465 | ± 0.040 |
+| Result Accuracy | 0.4758 | ± 0.038 |
+| Result Log Loss | 1.0266 | ± 0.031 |
+| Result F1 | 0.4780 | ± 0.036 |
+| Over 2.5 Accuracy | 0.5476 | ± 0.021 |
+| Over 2.5 AUC | 0.5574 | ± 0.028 |
+| Home Goals MAE | 0.9639 | ± 0.044 |
+| Away Goals MAE | 0.8458 | ± 0.040 |
 
 ### Feature Importance (Top 5)
 
-| Result | Home Goals | Away Goals | Over 2.5 |
+| Result (Stacked) | Home Goals | Away Goals | Over 2.5 (Stacked) |
 |--------|------------|------------|----------|
-| elo_diff (10.6%) | elo_diff (11.7%) | elo_diff (6.4%) | elo_diff_abs (4.0%) |
-| ppg_diff (5.4%) | ppg_diff (6.7%) | ppg_diff (4.2%) | elo_diff (3.9%) |
-| elo_diff_abs (3.8%) | elo_diff_abs (3.8%) | home_avg_conceded (3.6%) | h2h_away_wins (3.2%) |
-| home_gd (2.8%) | home_goals_pg (3.4%) | home_form_last2 (3.5%) | pois_home_p1 (3.2%) |
-| home_form_last2 (2.7%) | away_ppg (3.1%) | away_goals_pg (3.4%) | away_form_last3 (3.2%) |
+| elo_diff (4.6%) | elo_diff (11.7%) | elo_diff (6.4%) | pred_total_goals (3.0%) |
+| pred_away_goals (2.8%) | ppg_diff (6.7%) | ppg_diff (4.2%) | elo_diff_abs (2.6%) |
+| pred_home_goals (2.6%) | elo_diff_abs (3.8%) | home_avg_conceded (3.6%) | away_avg_goals_last5 (2.5%) |
+| elo_diff_abs (2.3%) | home_goals_pg (3.4%) | home_form_last2 (3.5%) | rest_diff (2.4%) |
+| pois_home_p0 (1.9%) | away_ppg (3.1%) | away_goals_pg (3.4%) | pois_home_p1 (2.3%) |
 
 ---
 
@@ -227,18 +245,23 @@ FastAPI app (app/main.py)
   ├── GET /teams → team_registry
   └── POST /predict
         ↓
-      assemble_features()          # 40 feature hesapla
+      assemble_features()          # 52 base feature hesapla
         ├── ELO lookup              # current_elo.parquet
         ├── Rolling stats lookup    # season match data → build_rolling_stats()
         ├── Poisson computation     # scipy.stats.poisson
-        └── H2H lookup              # build_h2h_history()
+        ├── H2H lookup              # build_h2h_history()
+        ├── Venue-split stats       # home/away specific
+        └── Fixture congestion      # days since last match
         ↓
-      4x model.predict()           # result + goals + over25
+      Cascade Inference:
+        goals_predict()            # home/away goals → 3 meta-features
+        ↓
+      result/over25_predict()      # 52 base + 3 meta → stacked prediction
         ↓
       PredictResponse JSON
 ```
 
-Startup'ta tüm veriler belleğe yüklenir, inference sırasında disk I/O yapılmaz.
+Startup'ta 5 model + tüm veriler belleğe yüklenir, inference sırasında disk I/O yapılmaz.
 
 ---
 
