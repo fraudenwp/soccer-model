@@ -16,7 +16,8 @@ WORKDIR /app
 # This layer is only invalidated when requirements change, not when code changes.
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y nvidia-nccl-cu12 || true
 
 # ── Application Code ─────────────────────────────────────────────────────────
 COPY app/ ./app/

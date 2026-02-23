@@ -26,7 +26,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.config import ELO_PATH, MODELS_DIR, SEASON_PATH, SEASONS_DIR, TEAMS_PATH
-from app.routes import health, predict, teams
+from app.routes import analyze, health, predict, teams
 from app.state import state
 from app.utils.features import build_h2h_history, build_rolling_stats
 from app.utils.loaders import load_all_seasons, load_elo_data, load_models, load_season_data, load_teams_registry
@@ -87,3 +87,4 @@ app = FastAPI(
 app.include_router(health.router)
 app.include_router(teams.router)
 app.include_router(predict.router)
+app.include_router(analyze.router)

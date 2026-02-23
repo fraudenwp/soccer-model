@@ -15,6 +15,7 @@ docker-compose up --build
 ### Docker olmadan (Python 3.11+)
 ```bash
 pip install -r requirements.txt
+pip-compile --no-emit-index-url requirements.in
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 

@@ -9,11 +9,13 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Uvicorn log level. Use "warning" in production to reduce noise.
       - LOG_LEVEL=info
-      # XGBoost thread count. Explicit to avoid nproc detection issues in containers.
       - OMP_NUM_THREADS=2
+      - FAL_KEY=${FAL_KEY}
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --reload
     volumes:
+      # Hot reload: app/ kod değişikliklerini yansıtır, rebuild gerekmez.
+      - ./app:/app/app
       # Mount live data files so you can update without rebuilding the image.
       - ./data/current_elo.parquet:/app/data/current_elo.parquet:ro
       - ./data/form/recent_form.parquet:/app/data/form/recent_form.parquet:ro
