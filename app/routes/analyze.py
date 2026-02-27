@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from app.models.schemas import AnalyzeRequest, AnalyzeResponse, BetRecommendation, FinalPick
 from app.services.fal_ai import complete
 from app.services.prediction import predict_match
+from app.state import state
 
 router = APIRouter(tags=["Analysis"])
 
@@ -73,25 +74,44 @@ Yukarıdaki verilere dayanarak bahis önerileri üret. Yanıtın YALNIZCA aşağ
   "summary": "<maçın genel hikayesini anlatan 2-3 cümle Türkçe özet>"
 }}
 
-Değerlendirilecek marketler: Maç Sonucu (1X2), Çifte Şans, Alt/Üst 2.5, Karşılıklı Gol (KG Var/KG Yok), Asya Handikabı.
+İZİN VERİLEN MARKETLER (yalnızca bu isimleri ve pick değerlerini kullan):
+1. "Maç Sonucu"          → pick: "1" | "X" | "2"
+2. "Çifte Şans"          → pick: "1X" | "12" | "X2"
+3. "Toplam Gol"          → pick: "Üst 1.5" | "Alt 1.5" | "Üst 2.5" | "Alt 2.5" | "Üst 3.5" | "Alt 3.5"
+4. "KG Var/Yok"          → pick: "KG Var" | "KG Yok"
+5. "Handikap"            → pick: "Ev -1" | "Ev -2" | "Dep +1" | "Dep +2" vb.
+6. "İlk Yarı Sonucu"     → pick: "1" | "X" | "2"
+7. "İlk Yarı Toplam Gol" → pick: "Üst 0.5" | "Alt 0.5" | "Üst 1.5" | "Alt 1.5"
+8. "Skor Aralığı"        → pick: "0-1 Gol" | "2-3 Gol" | "4+ Gol"
 
 Kurallar:
-- Sadece verinin net avantaj sağladığı marketleri dahil et
-- Güven seviyesi Düşük ve sinyal zayıfsa o marketi atla
-- Hiçbir markette net avantaj yoksa "bets": [] ve "final_pick.recommended": false, market/pick null yap
-- "final_pick.reasoning" her zaman dolu olmalı: bahis varsa neden seçildi, yoksa verinin neden yeterince güçlü olmadığını açıkla
+- **"Maç Sonucu" marketi ZORUNLUDUR — "bets" listesinin MUTLAKA ilk elemanı olmalı.** Model olasılıklarından en yükseğini seç: Ev Sahibi Kazanır → "1", Beraberlik → "X", Deplasman Kazanır → "2".
+- **"final_pick", gerçek bir bahis analisti gibi düşünerek seçilmeli.** Model verileri bir girdi; takımların karakteri, form tutarsızlığı, savunma/hücum dengeleri, H2H örüntüsü gibi faktörleri harmanlayarak kendi kanaatinle en değerli bahsi seç.
+- **Cesur ol:** Veriler bir tarafı net gösteriyorsa güvenli markete kaçma, doğrudan o sonucu oyna. Çifte Şans veya Handikap gibi güvenli marketler yalnızca gerçekten belirsiz maçlarda tercih edilmeli.
+- Güven seviyesi: dominant olasılık %55+ → Yüksek, %48-55 → Orta, altı → Düşük
+- "market" alanında yukarıdaki 8 isimden biri dışında bir şey yazma
+- "final_pick.reasoning" her zaman dolu olmalı
 - Tüm metin alanları Türkçe olmalı"""
+
+
+def _team_name(team_id: int) -> str:
+    """Look up display name from registry, fallback to Team ID string."""
+    registry: list[dict] = state.get("team_registry", [])
+    for entry in registry:
+        if entry["team_id"] == team_id:
+            return entry["name"].replace("_", " ").title()
+    return f"Team {team_id}"
 
 
 @router.post("/analyze", response_model=AnalyzeResponse)
 async def analyze(request: AnalyzeRequest):
-    if request.home_team == request.away_team:
-        raise HTTPException(status_code=400, detail="home_team and away_team must be different.")
+    if request.home_team_id == request.away_team_id:
+        raise HTTPException(status_code=400, detail="home_team_id and away_team_id must be different.")
 
-    home_id = int(request.home_team)
-    away_id = int(request.away_team)
-    home_name = request.home_team.name.replace("_", " ").title()
-    away_name = request.away_team.name.replace("_", " ").title()
+    home_id = request.home_team_id
+    away_id = request.away_team_id
+    home_name = _team_name(home_id)
+    away_name = _team_name(away_id)
 
     # Step 1: Run prediction model (CPU-bound → thread)
     pred = await asyncio.to_thread(predict_match, home_id, away_id)

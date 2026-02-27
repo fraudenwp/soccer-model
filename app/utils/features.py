@@ -290,10 +290,14 @@ def assemble_features(
     rolling_stats: dict[int, dict],
     h2h_history: dict,
     features: list[str],
+    team_league_offsets: dict[int, float] | None = None,
 ) -> pd.DataFrame:
     """
     Assemble the feature vector required by all four models.
     Mirrors training_2.py feature engineering exactly.
+
+    team_league_offsets: optional dict[team_id -> ELO offset] based on league
+    strength (UEFA coefficients). Corrects for cross-league ELO incompatibility.
     """
 
     # -- ELO lookup --
@@ -307,6 +311,12 @@ def assemble_features(
 
     home_elo = float(home_elo_row["current_elo"].iloc[0])
     away_elo = float(away_elo_row["current_elo"].iloc[0])
+
+    # Apply cross-league strength correction if provided
+    if team_league_offsets:
+        home_elo += team_league_offsets.get(home_team_id, 0.0)
+        away_elo += team_league_offsets.get(away_team_id, 0.0)
+
     elo_diff = home_elo - away_elo
 
     # -- Rolling stats lookup --

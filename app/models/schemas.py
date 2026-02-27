@@ -61,8 +61,8 @@ class PredictResponse(BaseModel):
 # ── Betting Analysis ──────────────────────────────────────────────────────────
 
 class AnalyzeRequest(BaseModel):
-    home_team: Team = Field(..., description="Home team", example=Team.galatasaray)
-    away_team: Team = Field(..., description="Away team", example=Team.fenerbahce)
+    home_team_id: int = Field(..., example=34, description="Home team ID (use /teams to list all available teams)")
+    away_team_id: int = Field(..., example=88, description="Away team ID (use /teams to list all available teams)")
     model: ModelChoice = Field(
         default=ModelChoice.gemini_flash,
         description="LLM model for betting analysis. Use gemini_pro / claude_opus / o3 for deeper analysis.",

@@ -33,6 +33,7 @@ from fastapi import FastAPI
 from app.config import (
     ELO_PATH, MODELS_DIR, SEASON_PATH, SEASONS_DIR, TEAMS_PATH,
     MACKOLIK_ELO_PATH, MACKOLIK_SEASON_PATH, MACKOLIK_HISTORY_PATH, MACKOLIK_TEAMS_PATH,
+    LEAGUE_OFFSETS_PATH,
 )
 from app.routes import analyze, health, predict, teams
 from app.state import state
@@ -91,19 +92,41 @@ async def lifespan(app: FastAPI):
         logger.info("Mackolik H2H merged: %d yeni pair.", len(mac_h2h))
 
     # ── Team registry (iki kaynaktan) ─────────────────────────────────────────
-    team_registry = load_teams_registry(TEAMS_PATH, elo_df)
+    # Sadece sportmonks ELO'su ile başla — mackolik takımları teams_all.json'da yok
+    sportmonks_elo_df = load_elo_data(ELO_PATH)
+    team_registry = load_teams_registry(TEAMS_PATH, sportmonks_elo_df)
+
     if MACKOLIK_TEAMS_PATH.exists():
         with open(MACKOLIK_TEAMS_PATH, encoding="utf-8") as f:
             mac_teams = json.load(f)
         existing_reg_ids = {t["team_id"] for t in team_registry}
+        mac_in_rolling = set(rolling_stats.keys())
         for t in mac_teams:
-            if t["id"] not in existing_reg_ids and t["id"] in {r["team_id"] for r in [{"team_id": tid} for tid in rolling_stats]}:
+            if t["id"] not in existing_reg_ids and t["id"] in mac_in_rolling:
                 team_registry.append({"team_id": t["id"], "name": t["name"]})
+
+    # ── League ELO offsets (cross-league strength correction) ─────────────────
+    team_league_offsets: dict[int, float] = {}
+    if LEAGUE_OFFSETS_PATH.exists() and MACKOLIK_TEAMS_PATH.exists():
+        with open(LEAGUE_OFFSETS_PATH, encoding="utf-8") as f:
+            league_offsets: dict[str, float] = json.load(f)
+        with open(MACKOLIK_TEAMS_PATH, encoding="utf-8") as f:
+            mac_teams_full = json.load(f)
+        for t in mac_teams_full:
+            offset = league_offsets.get(t.get("league", ""), 0.0)
+            team_league_offsets[t["id"]] = offset
+        logger.info(
+            "League ELO offsets loaded: %d teams, range %.0f–%.0f",
+            len(team_league_offsets),
+            min(team_league_offsets.values()),
+            max(team_league_offsets.values()),
+        )
 
     state["elo_df"] = elo_df
     state["rolling_stats"] = rolling_stats
     state["h2h_history"] = h2h_history
     state["team_registry"] = team_registry
+    state["team_league_offsets"] = team_league_offsets
 
     logger.info(
         "Application startup complete. %d teams active, %d rolling stats entries, %d H2H pairs.",

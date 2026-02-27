@@ -25,6 +25,7 @@ services:
       - ./data/mackolik_current_season.parquet:/app/data/mackolik_current_season.parquet:ro
       - ./data/mackolik_all_history.parquet:/app/data/mackolik_all_history.parquet:ro
       - ./data/mackolik_teams.json:/app/data/mackolik_teams.json:ro
+      - ./data/league_elo_offsets.json:/app/data/league_elo_offsets.json:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s

@@ -112,6 +112,7 @@ def predict_match(home_team_id: int, away_team_id: int) -> PredictResponse:
         rolling_stats=state["rolling_stats"],
         h2h_history=state["h2h_history"],
         features=ALL_FEATURES,
+        team_league_offsets=state.get("team_league_offsets"),
     )
 
     # Step 2: Goals predictions (base layer)
