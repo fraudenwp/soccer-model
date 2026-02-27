@@ -76,8 +76,8 @@ Yukarıdaki verilere dayanarak bahis önerileri üret. Yanıtın YALNIZCA aşağ
 
 İZİN VERİLEN MARKETLER (yalnızca bu isimleri ve pick değerlerini kullan):
 1. "Maç Sonucu"          → pick: "1" | "X" | "2"
-2. "Çifte Şans"          → pick: "1X" | "12" | "X2"
-3. "Toplam Gol"          → pick: "Üst 1.5" | "Alt 1.5" | "Üst 2.5" | "Alt 2.5" | "Üst 3.5" | "Alt 3.5"
+2. "Kombine"             → pick: Maç sonucu + gol tahmini birlikte, örn. "1 + Üst 2.5" | "2 + KG Var" | "X + Alt 2.5" vb.
+3. "Çifte Şans"          → pick: "1X" | "12" | "X2"
 4. "KG Var/Yok"          → pick: "KG Var" | "KG Yok"
 5. "Handikap"            → pick: "Ev -1" | "Ev -2" | "Dep +1" | "Dep +2" vb.
 6. "İlk Yarı Sonucu"     → pick: "1" | "X" | "2"
@@ -86,6 +86,7 @@ Yukarıdaki verilere dayanarak bahis önerileri üret. Yanıtın YALNIZCA aşağ
 
 Kurallar:
 - **"Maç Sonucu" marketi ZORUNLUDUR — "bets" listesinin MUTLAKA ilk elemanı olmalı.** Model olasılıklarından en yükseğini seç: Ev Sahibi Kazanır → "1", Beraberlik → "X", Deplasman Kazanır → "2".
+- **"Toplam Gol" asla tek başına bir bet olarak yer alamaz.** Gol tahmini daima "Kombine" marketi içinde maç sonucuyla birleştirilmeli (örn. "1 + Üst 2.5").
 - **"final_pick", gerçek bir bahis analisti gibi düşünerek seçilmeli.** Model verileri bir girdi; takımların karakteri, form tutarsızlığı, savunma/hücum dengeleri, H2H örüntüsü gibi faktörleri harmanlayarak kendi kanaatinle en değerli bahsi seç.
 - **Cesur ol:** Veriler bir tarafı net gösteriyorsa güvenli markete kaçma, doğrudan o sonucu oyna. Çifte Şans veya Handikap yalnızca gerçekten belirsiz maçlarda tercih edilmeli.
 - **Form momentumu H2H geçmişini ezer:** Son 5 maç verileri takımların şu anki durumunu yansıtır; yıllar öncesine ait H2H dengesi bunu değiştirmez. Son form ve ELO bir tarafı açıkça gösteriyorsa, model olasılıkları %40 civarında olsa dahi o tarafı seç — model olasılıkları ortalama koşulları yansıtır, güncel form momentumunu değil.
