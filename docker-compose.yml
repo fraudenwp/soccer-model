@@ -20,6 +20,7 @@ services:
       - ./data/current_elo.parquet:/app/data/current_elo.parquet:ro
       - ./data/form/recent_form.parquet:/app/data/form/recent_form.parquet:ro
       - ./data/sportmonks/seasonal_processed:/app/data/sportmonks/seasonal_processed:ro
+      - ./models3:/app/models3:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s

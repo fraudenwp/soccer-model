@@ -59,7 +59,7 @@ _FULL_GOALS_FEATURES = [
 ]
 
 # Load pruned features if available (Phase 3 feature selection)
-_pruned_path = Path(__file__).parent.parent.parent / "models2" / "pruned_features.json"
+_pruned_path = Path(__file__).parent.parent.parent / "models3" / "pruned_features.json"
 if _pruned_path.exists():
     with open(_pruned_path) as f:
         _pruned = json.load(f)
@@ -80,7 +80,7 @@ ALL_FEATURES = list(dict.fromkeys(_FULL_FEATURES + FEATURES + GOALS_FEATURES + O
 
 # ── Model config ───────────────────────────────────────────────────────────────
 
-_config_path = Path(__file__).parent.parent.parent / "models2" / "result_model_config.json"
+_config_path = Path(__file__).parent.parent.parent / "models3" / "result_model_config.json"
 DRAW_BIAS = 0.0
 STACKING_ENABLED = False
 if _config_path.exists():
