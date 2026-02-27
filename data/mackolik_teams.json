@@ -1,0 +1,1370 @@
+[
+  {
+    "id": 100001,
+    "name": "ACR Messina"
+  },
+  {
+    "id": 100002,
+    "name": "ADO Den Haag"
+  },
+  {
+    "id": 100003,
+    "name": "AP Udinese"
+  },
+  {
+    "id": 100004,
+    "name": "AVS"
+  },
+  {
+    "id": 100005,
+    "name": "AZ Alkmaar"
+  },
+  {
+    "id": 100006,
+    "name": "Academica"
+  },
+  {
+    "id": 1039,
+    "name": "Adana Demirspor"
+  },
+  {
+    "id": 4256,
+    "name": "Adanaspor"
+  },
+  {
+    "id": 100007,
+    "name": "Ajaccio"
+  },
+  {
+    "id": 100008,
+    "name": "Ajax"
+  },
+  {
+    "id": 2792,
+    "name": "Akhisarspor"
+  },
+  {
+    "id": 347,
+    "name": "Alanyaspor"
+  },
+  {
+    "id": 100009,
+    "name": "Alemannia Aachen"
+  },
+  {
+    "id": 100010,
+    "name": "Almere City"
+  },
+  {
+    "id": 100011,
+    "name": "Almeria"
+  },
+  {
+    "id": 4090,
+    "name": "Altay"
+  },
+  {
+    "id": 100012,
+    "name": "Alverca"
+  },
+  {
+    "id": 100013,
+    "name": "Amiens SC"
+  },
+  {
+    "id": 100014,
+    "name": "Angers"
+  },
+  {
+    "id": 81,
+    "name": "Antalyaspor"
+  },
+  {
+    "id": 100015,
+    "name": "Arles"
+  },
+  {
+    "id": 100016,
+    "name": "Arminia Bielefeld"
+  },
+  {
+    "id": 100017,
+    "name": "Arouca"
+  },
+  {
+    "id": 100018,
+    "name": "Arsenal"
+  },
+  {
+    "id": 100019,
+    "name": "Ascoli"
+  },
+  {
+    "id": 100020,
+    "name": "Aston Villa"
+  },
+  {
+    "id": 100021,
+    "name": "Atalanta"
+  },
+  {
+    "id": 100022,
+    "name": "Athletic Bilbao"
+  },
+  {
+    "id": 100023,
+    "name": "Atletico Madrid"
+  },
+  {
+    "id": 100024,
+    "name": "Augsburg"
+  },
+  {
+    "id": 100025,
+    "name": "Auxerre"
+  },
+  {
+    "id": 3267,
+    "name": "Balıkesirspor"
+  },
+  {
+    "id": 100026,
+    "name": "Barcelona"
+  },
+  {
+    "id": 100027,
+    "name": "Bastia"
+  },
+  {
+    "id": 100028,
+    "name": "Bayer Leverkusen"
+  },
+  {
+    "id": 100029,
+    "name": "Bayern Münih"
+  },
+  {
+    "id": 3702,
+    "name": "Başakşehir FK"
+  },
+  {
+    "id": 100030,
+    "name": "Beira-Mar"
+  },
+  {
+    "id": 100031,
+    "name": "Belenenses"
+  },
+  {
+    "id": 100032,
+    "name": "Benevento"
+  },
+  {
+    "id": 100033,
+    "name": "Benfica"
+  },
+  {
+    "id": 554,
+    "name": "Beşiktaş"
+  },
+  {
+    "id": 100034,
+    "name": "Birmingham"
+  },
+  {
+    "id": 100035,
+    "name": "Blackburn Rovers"
+  },
+  {
+    "id": 100036,
+    "name": "Blackpool"
+  },
+  {
+    "id": 100037,
+    "name": "Boavista"
+  },
+  {
+    "id": 100038,
+    "name": "Bochum"
+  },
+  {
+    "id": 13924,
+    "name": "Bodrum FK"
+  },
+  {
+    "id": 100039,
+    "name": "Bologna"
+  },
+  {
+    "id": 100040,
+    "name": "Bolton Wanderers"
+  },
+  {
+    "id": 100041,
+    "name": "Bordeaux"
+  },
+  {
+    "id": 100042,
+    "name": "Borussia Dortmund"
+  },
+  {
+    "id": 100043,
+    "name": "Boulogne"
+  },
+  {
+    "id": 100044,
+    "name": "Bournemouth"
+  },
+  {
+    "id": 100045,
+    "name": "Braunschweig"
+  },
+  {
+    "id": 100046,
+    "name": "Brentford"
+  },
+  {
+    "id": 100047,
+    "name": "Brescia"
+  },
+  {
+    "id": 100048,
+    "name": "Brescia Leonessa"
+  },
+  {
+    "id": 100049,
+    "name": "Brest"
+  },
+  {
+    "id": 100050,
+    "name": "Brighton & Hove Albion"
+  },
+  {
+    "id": 9857,
+    "name": "Bucaspor"
+  },
+  {
+    "id": 100051,
+    "name": "Burnley"
+  },
+  {
+    "id": 2530,
+    "name": "Bursaspor"
+  },
+  {
+    "id": 100052,
+    "name": "CD Feirense"
+  },
+  {
+    "id": 100053,
+    "name": "Cadiz"
+  },
+  {
+    "id": 100054,
+    "name": "Caen"
+  },
+  {
+    "id": 100055,
+    "name": "Cagliari"
+  },
+  {
+    "id": 100056,
+    "name": "Cambuur"
+  },
+  {
+    "id": 100057,
+    "name": "Cantu"
+  },
+  {
+    "id": 100058,
+    "name": "Cardiff City"
+  },
+  {
+    "id": 100059,
+    "name": "Carpi"
+  },
+  {
+    "id": 100060,
+    "name": "Casa Pia"
+  },
+  {
+    "id": 100061,
+    "name": "Catania"
+  },
+  {
+    "id": 100062,
+    "name": "Celta Vigo"
+  },
+  {
+    "id": 100063,
+    "name": "Cesena"
+  },
+  {
+    "id": 100064,
+    "name": "Charlton Athletic"
+  },
+  {
+    "id": 100065,
+    "name": "Chaves"
+  },
+  {
+    "id": 100066,
+    "name": "Chelsea"
+  },
+  {
+    "id": 100067,
+    "name": "Chievo"
+  },
+  {
+    "id": 100068,
+    "name": "Clermont"
+  },
+  {
+    "id": 100069,
+    "name": "Como"
+  },
+  {
+    "id": 100070,
+    "name": "Cordoba"
+  },
+  {
+    "id": 100071,
+    "name": "Cremona"
+  },
+  {
+    "id": 100072,
+    "name": "Cremonese"
+  },
+  {
+    "id": 100073,
+    "name": "Crotone"
+  },
+  {
+    "id": 100074,
+    "name": "Crystal Palace"
+  },
+  {
+    "id": 100075,
+    "name": "Darmstadt 98"
+  },
+  {
+    "id": 100076,
+    "name": "De Graafschap"
+  },
+  {
+    "id": 269,
+    "name": "Denizlispor"
+  },
+  {
+    "id": 100077,
+    "name": "Deportivo Alaves"
+  },
+  {
+    "id": 100078,
+    "name": "Deportivo La Coruna"
+  },
+  {
+    "id": 100079,
+    "name": "Derby County"
+  },
+  {
+    "id": 100080,
+    "name": "Derthona Basket"
+  },
+  {
+    "id": 100081,
+    "name": "Desportivo Aves"
+  },
+  {
+    "id": 100082,
+    "name": "Dijon"
+  },
+  {
+    "id": 13821,
+    "name": "Diyarbakırspor"
+  },
+  {
+    "id": 100083,
+    "name": "Dordrecht"
+  },
+  {
+    "id": 100084,
+    "name": "Eibar"
+  },
+  {
+    "id": 100085,
+    "name": "Eintracht Frankfurt"
+  },
+  {
+    "id": 4229,
+    "name": "Elazığspor"
+  },
+  {
+    "id": 100086,
+    "name": "Elche"
+  },
+  {
+    "id": 100087,
+    "name": "Emmen"
+  },
+  {
+    "id": 100088,
+    "name": "Empoli"
+  },
+  {
+    "id": 100089,
+    "name": "Energie Cottbus"
+  },
+  {
+    "id": 13818,
+    "name": "Erzurumspor FK"
+  },
+  {
+    "id": 420,
+    "name": "Eskişehirspor"
+  },
+  {
+    "id": 100090,
+    "name": "Espanyol"
+  },
+  {
+    "id": 100091,
+    "name": "Estoril"
+  },
+  {
+    "id": 100092,
+    "name": "Estrela"
+  },
+  {
+    "id": 100093,
+    "name": "Estrela Amadora"
+  },
+  {
+    "id": 100094,
+    "name": "Everton"
+  },
+  {
+    "id": 100095,
+    "name": "Evian TG"
+  },
+  {
+    "id": 100096,
+    "name": "Excelsior"
+  },
+  {
+    "id": 3224,
+    "name": "Eyüpspor"
+  },
+  {
+    "id": 100097,
+    "name": "FC Bari 1908"
+  },
+  {
+    "id": 100098,
+    "name": "Famalicao"
+  },
+  {
+    "id": 100099,
+    "name": "Farense"
+  },
+  {
+    "id": 3990,
+    "name": "Fatih Karagümrük"
+  },
+  {
+    "id": 88,
+    "name": "Fenerbahçe"
+  },
+  {
+    "id": 100100,
+    "name": "Feyenoord"
+  },
+  {
+    "id": 100101,
+    "name": "Fiorentina"
+  },
+  {
+    "id": 100102,
+    "name": "Fortuna Düsseldorf"
+  },
+  {
+    "id": 100103,
+    "name": "Fortuna Sittard"
+  },
+  {
+    "id": 100104,
+    "name": "Freiburg"
+  },
+  {
+    "id": 100105,
+    "name": "Frosinone"
+  },
+  {
+    "id": 100106,
+    "name": "Fulham"
+  },
+  {
+    "id": 34,
+    "name": "Galatasaray"
+  },
+  {
+    "id": 100107,
+    "name": "Gazelec Ajaccio"
+  },
+  {
+    "id": 4192,
+    "name": "Gaziantep FK"
+  },
+  {
+    "id": 2763,
+    "name": "Gaziantepspor"
+  },
+  {
+    "id": 100108,
+    "name": "Genoa"
+  },
+  {
+    "id": 286,
+    "name": "Gençlerbirliği"
+  },
+  {
+    "id": 100109,
+    "name": "Getafe"
+  },
+  {
+    "id": 100110,
+    "name": "Gil Vicente"
+  },
+  {
+    "id": 100111,
+    "name": "Gimnastic Tarragona"
+  },
+  {
+    "id": 6328,
+    "name": "Giresunspor"
+  },
+  {
+    "id": 100112,
+    "name": "Girona"
+  },
+  {
+    "id": 100113,
+    "name": "Go Ahead Eagles"
+  },
+  {
+    "id": 100114,
+    "name": "Granada"
+  },
+  {
+    "id": 100115,
+    "name": "Grenoble"
+  },
+  {
+    "id": 100116,
+    "name": "Greuther Fürth"
+  },
+  {
+    "id": 100117,
+    "name": "Groningen"
+  },
+  {
+    "id": 100118,
+    "name": "Guingamp"
+  },
+  {
+    "id": 3897,
+    "name": "Göztepe"
+  },
+  {
+    "id": 3903,
+    "name": "Hacettepe Spor"
+  },
+  {
+    "id": 100119,
+    "name": "Hamburg"
+  },
+  {
+    "id": 100120,
+    "name": "Hannover 96"
+  },
+  {
+    "id": 100121,
+    "name": "Hansa Rostock"
+  },
+  {
+    "id": 13833,
+    "name": "Hatayspor"
+  },
+  {
+    "id": 100122,
+    "name": "Heerenveen"
+  },
+  {
+    "id": 100123,
+    "name": "Heidenheim"
+  },
+  {
+    "id": 100124,
+    "name": "Hellas Verona"
+  },
+  {
+    "id": 100125,
+    "name": "Heracles"
+  },
+  {
+    "id": 100126,
+    "name": "Hercules"
+  },
+  {
+    "id": 100127,
+    "name": "Hertha Berlin"
+  },
+  {
+    "id": 100128,
+    "name": "Hoffenheim"
+  },
+  {
+    "id": 100129,
+    "name": "Holstein Kiel"
+  },
+  {
+    "id": 100130,
+    "name": "Huddersfield Town"
+  },
+  {
+    "id": 100131,
+    "name": "Huesca"
+  },
+  {
+    "id": 100132,
+    "name": "Hull City"
+  },
+  {
+    "id": 100133,
+    "name": "Ingolstadt"
+  },
+  {
+    "id": 100134,
+    "name": "Inter"
+  },
+  {
+    "id": 100135,
+    "name": "Ipswich Town"
+  },
+  {
+    "id": 100136,
+    "name": "Juventus"
+  },
+  {
+    "id": 100137,
+    "name": "Kaiserslautern"
+  },
+  {
+    "id": 3619,
+    "name": "Kardemir Karabükspor"
+  },
+  {
+    "id": 100138,
+    "name": "Karlsruher SC"
+  },
+  {
+    "id": 1071,
+    "name": "Kasımpaşa"
+  },
+  {
+    "id": 4396,
+    "name": "Kayseri Erciyesspor"
+  },
+  {
+    "id": 643,
+    "name": "Kayserispor"
+  },
+  {
+    "id": 13860,
+    "name": "Kocaelispor"
+  },
+  {
+    "id": 2632,
+    "name": "Konyaspor"
+  },
+  {
+    "id": 100139,
+    "name": "Köln"
+  },
+  {
+    "id": 100140,
+    "name": "Las Palmas"
+  },
+  {
+    "id": 100141,
+    "name": "Lazio"
+  },
+  {
+    "id": 100142,
+    "name": "Le Havre"
+  },
+  {
+    "id": 100143,
+    "name": "Le Mans FC"
+  },
+  {
+    "id": 100144,
+    "name": "Lecce"
+  },
+  {
+    "id": 100145,
+    "name": "Leeds United"
+  },
+  {
+    "id": 100146,
+    "name": "Leganes"
+  },
+  {
+    "id": 100147,
+    "name": "Leicester City"
+  },
+  {
+    "id": 100148,
+    "name": "Leixoes"
+  },
+  {
+    "id": 100149,
+    "name": "Lens"
+  },
+  {
+    "id": 100150,
+    "name": "Levante"
+  },
+  {
+    "id": 100151,
+    "name": "Lille"
+  },
+  {
+    "id": 100152,
+    "name": "Liverpool"
+  },
+  {
+    "id": 100153,
+    "name": "Livorno"
+  },
+  {
+    "id": 100154,
+    "name": "Lorient"
+  },
+  {
+    "id": 100155,
+    "name": "Luton Town"
+  },
+  {
+    "id": 100156,
+    "name": "Lyon"
+  },
+  {
+    "id": 3470,
+    "name": "MKE Ankaragücü"
+  },
+  {
+    "id": 100157,
+    "name": "MSV Duisburg"
+  },
+  {
+    "id": 100158,
+    "name": "Mainz 05"
+  },
+  {
+    "id": 100159,
+    "name": "Malaga"
+  },
+  {
+    "id": 13820,
+    "name": "Malatyaspor"
+  },
+  {
+    "id": 100160,
+    "name": "Mallorca"
+  },
+  {
+    "id": 100161,
+    "name": "Manchester City"
+  },
+  {
+    "id": 100162,
+    "name": "Manchester United"
+  },
+  {
+    "id": 3127,
+    "name": "Manisaspor"
+  },
+  {
+    "id": 100163,
+    "name": "Maritimo"
+  },
+  {
+    "id": 100164,
+    "name": "Marsilya"
+  },
+  {
+    "id": 2494,
+    "name": "Mersin İdmanyurdu"
+  },
+  {
+    "id": 100165,
+    "name": "Metz"
+  },
+  {
+    "id": 100166,
+    "name": "Middlesbrough"
+  },
+  {
+    "id": 100167,
+    "name": "Milan"
+  },
+  {
+    "id": 100168,
+    "name": "Monaco"
+  },
+  {
+    "id": 100169,
+    "name": "Montpellier"
+  },
+  {
+    "id": 100170,
+    "name": "Monza"
+  },
+  {
+    "id": 100171,
+    "name": "Moreirense"
+  },
+  {
+    "id": 100172,
+    "name": "Mönchengladbach"
+  },
+  {
+    "id": 100173,
+    "name": "NAC Breda"
+  },
+  {
+    "id": 100174,
+    "name": "NEC Nijmegen"
+  },
+  {
+    "id": 100175,
+    "name": "Nacional"
+  },
+  {
+    "id": 100176,
+    "name": "Nancy"
+  },
+  {
+    "id": 100177,
+    "name": "Nantes"
+  },
+  {
+    "id": 100178,
+    "name": "Napoli"
+  },
+  {
+    "id": 100179,
+    "name": "Napoli Basket"
+  },
+  {
+    "id": 100180,
+    "name": "Naval 1 De Maio"
+  },
+  {
+    "id": 100181,
+    "name": "Newcastle United"
+  },
+  {
+    "id": 100182,
+    "name": "Nice"
+  },
+  {
+    "id": 100183,
+    "name": "Nimes"
+  },
+  {
+    "id": 100184,
+    "name": "Norwich City"
+  },
+  {
+    "id": 100185,
+    "name": "Nottingham Forest"
+  },
+  {
+    "id": 100186,
+    "name": "Novara"
+  },
+  {
+    "id": 100187,
+    "name": "Numancia"
+  },
+  {
+    "id": 100188,
+    "name": "Nürnberg"
+  },
+  {
+    "id": 100189,
+    "name": "Olhanense"
+  },
+  {
+    "id": 100190,
+    "name": "Olimpia Milano"
+  },
+  {
+    "id": 2516,
+    "name": "Orduspor"
+  },
+  {
+    "id": 100191,
+    "name": "Osasuna"
+  },
+  {
+    "id": 100192,
+    "name": "P. Trapani"
+  },
+  {
+    "id": 100193,
+    "name": "PEC Zwolle"
+  },
+  {
+    "id": 100194,
+    "name": "PSG"
+  },
+  {
+    "id": 100195,
+    "name": "PSV Eindhoven"
+  },
+  {
+    "id": 100196,
+    "name": "Paderborn"
+  },
+  {
+    "id": 100197,
+    "name": "Palermo"
+  },
+  {
+    "id": 100198,
+    "name": "Paris FC"
+  },
+  {
+    "id": 100199,
+    "name": "Parma"
+  },
+  {
+    "id": 100200,
+    "name": "Paços De Ferreira"
+  },
+  {
+    "id": 100201,
+    "name": "Penafiel"
+  },
+  {
+    "id": 13832,
+    "name": "Pendikspor"
+  },
+  {
+    "id": 100202,
+    "name": "Pescara"
+  },
+  {
+    "id": 100203,
+    "name": "Pisa"
+  },
+  {
+    "id": 100204,
+    "name": "Pistoia Basket"
+  },
+  {
+    "id": 100205,
+    "name": "Portimonense"
+  },
+  {
+    "id": 100206,
+    "name": "Porto"
+  },
+  {
+    "id": 100207,
+    "name": "Portsmouth"
+  },
+  {
+    "id": 100208,
+    "name": "Queens Park Rangers"
+  },
+  {
+    "id": 100209,
+    "name": "RB Leipzig"
+  },
+  {
+    "id": 100210,
+    "name": "RC Strasbourg"
+  },
+  {
+    "id": 100211,
+    "name": "RKC Waalwijk"
+  },
+  {
+    "id": 100212,
+    "name": "Racing Santander"
+  },
+  {
+    "id": 100213,
+    "name": "Rayo Vallecano"
+  },
+  {
+    "id": 100214,
+    "name": "Reading"
+  },
+  {
+    "id": 100215,
+    "name": "Real Betis"
+  },
+  {
+    "id": 100216,
+    "name": "Real Madrid"
+  },
+  {
+    "id": 100217,
+    "name": "Real Murcia"
+  },
+  {
+    "id": 100218,
+    "name": "Real Oviedo"
+  },
+  {
+    "id": 100219,
+    "name": "Real Sociedad"
+  },
+  {
+    "id": 100220,
+    "name": "Real Zaragoza"
+  },
+  {
+    "id": 100221,
+    "name": "Recreativo Huelva"
+  },
+  {
+    "id": 100222,
+    "name": "Reggina"
+  },
+  {
+    "id": 100223,
+    "name": "Reggio Emilia"
+  },
+  {
+    "id": 100224,
+    "name": "Reims"
+  },
+  {
+    "id": 100225,
+    "name": "Rennes"
+  },
+  {
+    "id": 100226,
+    "name": "Reyer Venezia"
+  },
+  {
+    "id": 100227,
+    "name": "Rio Ave"
+  },
+  {
+    "id": 100228,
+    "name": "Robur Siena"
+  },
+  {
+    "id": 100229,
+    "name": "Roda"
+  },
+  {
+    "id": 100230,
+    "name": "Roma"
+  },
+  {
+    "id": 100231,
+    "name": "Roosendaal"
+  },
+  {
+    "id": 100232,
+    "name": "SPAL"
+  },
+  {
+    "id": 100233,
+    "name": "Saint-Etienne"
+  },
+  {
+    "id": 4246,
+    "name": "Sakaryaspor"
+  },
+  {
+    "id": 100234,
+    "name": "Salernitana"
+  },
+  {
+    "id": 100235,
+    "name": "Sampdoria"
+  },
+  {
+    "id": 2811,
+    "name": "Samsunspor"
+  },
+  {
+    "id": 100236,
+    "name": "Santa Clara"
+  },
+  {
+    "id": 100237,
+    "name": "Sassari"
+  },
+  {
+    "id": 100238,
+    "name": "Sassuolo"
+  },
+  {
+    "id": 100239,
+    "name": "Schalke 04"
+  },
+  {
+    "id": 100240,
+    "name": "Sedan"
+  },
+  {
+    "id": 100241,
+    "name": "Sevilla"
+  },
+  {
+    "id": 100242,
+    "name": "Sheffield United"
+  },
+  {
+    "id": 694,
+    "name": "Sincan Belediye Ankaraspor"
+  },
+  {
+    "id": 365,
+    "name": "Sivasspor"
+  },
+  {
+    "id": 100243,
+    "name": "Sochaux"
+  },
+  {
+    "id": 100244,
+    "name": "Southampton"
+  },
+  {
+    "id": 100245,
+    "name": "Sparta Rotterdam"
+  },
+  {
+    "id": 100246,
+    "name": "Spezia"
+  },
+  {
+    "id": 100247,
+    "name": "Sporting Braga"
+  },
+  {
+    "id": 100248,
+    "name": "Sporting CP"
+  },
+  {
+    "id": 100249,
+    "name": "Sporting Gijon"
+  },
+  {
+    "id": 100250,
+    "name": "St. Pauli"
+  },
+  {
+    "id": 100251,
+    "name": "Stoke City"
+  },
+  {
+    "id": 100252,
+    "name": "Stuttgart"
+  },
+  {
+    "id": 100253,
+    "name": "Sunderland"
+  },
+  {
+    "id": 100254,
+    "name": "Swansea City"
+  },
+  {
+    "id": 100255,
+    "name": "Telstar"
+  },
+  {
+    "id": 100256,
+    "name": "Tenerife"
+  },
+  {
+    "id": 100257,
+    "name": "Tondela"
+  },
+  {
+    "id": 100258,
+    "name": "Torino"
+  },
+  {
+    "id": 100259,
+    "name": "Tottenham"
+  },
+  {
+    "id": 100260,
+    "name": "Toulouse"
+  },
+  {
+    "id": 688,
+    "name": "Trabzonspor"
+  },
+  {
+    "id": 100261,
+    "name": "Trento"
+  },
+  {
+    "id": 100262,
+    "name": "Treviso"
+  },
+  {
+    "id": 100263,
+    "name": "Trieste"
+  },
+  {
+    "id": 100264,
+    "name": "Trofense"
+  },
+  {
+    "id": 100265,
+    "name": "Troyes"
+  },
+  {
+    "id": 100266,
+    "name": "Twente"
+  },
+  {
+    "id": 100267,
+    "name": "Udinese"
+  },
+  {
+    "id": 100268,
+    "name": "Uniao De Leiria"
+  },
+  {
+    "id": 100269,
+    "name": "Uniao Madeira"
+  },
+  {
+    "id": 100270,
+    "name": "Union Berlin"
+  },
+  {
+    "id": 100271,
+    "name": "Utrecht"
+  },
+  {
+    "id": 100272,
+    "name": "VVV-Venlo"
+  },
+  {
+    "id": 100273,
+    "name": "Valencia"
+  },
+  {
+    "id": 100274,
+    "name": "Valenciennes"
+  },
+  {
+    "id": 100275,
+    "name": "Valladolid"
+  },
+  {
+    "id": 100276,
+    "name": "Varese"
+  },
+  {
+    "id": 100277,
+    "name": "Venezia"
+  },
+  {
+    "id": 100278,
+    "name": "Villarreal"
+  },
+  {
+    "id": 100279,
+    "name": "Virtus Bologna"
+  },
+  {
+    "id": 100280,
+    "name": "Vitesse"
+  },
+  {
+    "id": 100281,
+    "name": "Vitoria Guimaraes"
+  },
+  {
+    "id": 100282,
+    "name": "Vitoria Setubal"
+  },
+  {
+    "id": 100283,
+    "name": "Vizela"
+  },
+  {
+    "id": 100284,
+    "name": "Volendam"
+  },
+  {
+    "id": 100285,
+    "name": "Watford"
+  },
+  {
+    "id": 100286,
+    "name": "Werder Bremen"
+  },
+  {
+    "id": 100287,
+    "name": "West Bromwich"
+  },
+  {
+    "id": 100288,
+    "name": "West Ham United"
+  },
+  {
+    "id": 100289,
+    "name": "Wigan Athletic"
+  },
+  {
+    "id": 100290,
+    "name": "Willem II"
+  },
+  {
+    "id": 100291,
+    "name": "Wolfsburg"
+  },
+  {
+    "id": 100292,
+    "name": "Wolverhampton"
+  },
+  {
+    "id": 100293,
+    "name": "Xerez"
+  },
+  {
+    "id": 6886,
+    "name": "Yeni Malatyaspor"
+  },
+  {
+    "id": 1041,
+    "name": "Çaykur Rizespor"
+  },
+  {
+    "id": 936,
+    "name": "Ümraniyespor"
+  },
+  {
+    "id": 3009,
+    "name": "İstanbulspor"
+  }
+]

@@ -21,6 +21,10 @@ services:
       - ./data/form/recent_form.parquet:/app/data/form/recent_form.parquet:ro
       - ./data/sportmonks/seasonal_processed:/app/data/sportmonks/seasonal_processed:ro
       - ./models3:/app/models3:ro
+      - ./data/mackolik_current_elo.parquet:/app/data/mackolik_current_elo.parquet:ro
+      - ./data/mackolik_current_season.parquet:/app/data/mackolik_current_season.parquet:ro
+      - ./data/mackolik_all_history.parquet:/app/data/mackolik_all_history.parquet:ro
+      - ./data/mackolik_teams.json:/app/data/mackolik_teams.json:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
