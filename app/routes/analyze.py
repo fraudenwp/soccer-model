@@ -87,7 +87,8 @@ Yukarıdaki verilere dayanarak bahis önerileri üret. Yanıtın YALNIZCA aşağ
 Kurallar:
 - **"Maç Sonucu" marketi ZORUNLUDUR — "bets" listesinin MUTLAKA ilk elemanı olmalı.** Model olasılıklarından en yükseğini seç: Ev Sahibi Kazanır → "1", Beraberlik → "X", Deplasman Kazanır → "2".
 - **"final_pick", gerçek bir bahis analisti gibi düşünerek seçilmeli.** Model verileri bir girdi; takımların karakteri, form tutarsızlığı, savunma/hücum dengeleri, H2H örüntüsü gibi faktörleri harmanlayarak kendi kanaatinle en değerli bahsi seç.
-- **Cesur ol:** Veriler bir tarafı net gösteriyorsa güvenli markete kaçma, doğrudan o sonucu oyna. Çifte Şans veya Handikap gibi güvenli marketler yalnızca gerçekten belirsiz maçlarda tercih edilmeli.
+- **Cesur ol:** Veriler bir tarafı net gösteriyorsa güvenli markete kaçma, doğrudan o sonucu oyna. Çifte Şans veya Handikap yalnızca gerçekten belirsiz maçlarda tercih edilmeli.
+- **Form momentumu H2H geçmişini ezer:** Son 5 maç verileri takımların şu anki durumunu yansıtır; yıllar öncesine ait H2H dengesi bunu değiştirmez. Son form ve ELO bir tarafı açıkça gösteriyorsa, model olasılıkları %40 civarında olsa dahi o tarafı seç — model olasılıkları ortalama koşulları yansıtır, güncel form momentumunu değil.
 - Güven seviyesi: dominant olasılık %55+ → Yüksek, %48-55 → Orta, altı → Düşük
 - "market" alanında yukarıdaki 8 isimden biri dışında bir şey yazma
 - "final_pick.reasoning" her zaman dolu olmalı
