@@ -77,8 +77,9 @@ async def complete(
             )
             response = await client.post(OPENROUTER_API_URL, json=payload, headers=headers)
             if response.status_code == 200:
+                logger.info("OpenRouter raw response text: %s", response.text[:2000])
                 data = response.json()
-                logger.info("OpenRouter response: %s", str(data)[:2000])
+                logger.info("OpenRouter parsed response: %s", str(data)[:2000])
                 return data
             last_status = response.status_code
             last_text = response.text
