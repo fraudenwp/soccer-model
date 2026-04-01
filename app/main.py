@@ -23,120 +23,45 @@ Data sources (all loaded once at startup, held in memory):
 
 from __future__ import annotations
 
-import json
 import logging
+import os
 from contextlib import asynccontextmanager
 
-import pandas as pd
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import (
-    ELO_PATH, MODELS_DIR, SEASON_PATH, SEASONS_DIR, TEAMS_PATH,
-    MACKOLIK_ELO_PATH, MACKOLIK_SEASON_PATH, MACKOLIK_HISTORY_PATH, MACKOLIK_TEAMS_PATH,
-    LEAGUE_OFFSETS_PATH,
-)
+from app.db.session import init_db
+from app.dependencies.auth import verify_api_key
+from app.middleware.rate_limit import RateLimitMiddleware
 from app.routes import analyze, health, predict, teams
+from app.routes import matches, tasks as tasks_route
+from app.startup import load_app_state
 from app.state import state
-from app.utils.features import build_h2h_history, build_rolling_stats
-from app.utils.loaders import load_all_seasons, load_elo_data, load_models, load_season_data, load_teams_registry
+from app.tasks.broker import broker
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-# ── Lifespan: Load everything once at startup ─────────────────────────────────
+# ── Lifespan ──────────────────────────────────────────────────────────────────
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """
-    Runs once when the server starts. Loads all 4 models and all data files
-    into the `state` dict. On shutdown, clears it.
-    """
-    # Load models
-    models = load_models(MODELS_DIR)
-    state.update(models)
+    # Database
+    await init_db()
+    logger.info("Database tables ready.")
 
-    # ── Süper Lig (Sportmonks) ────────────────────────────────────────────────
-    elo_df = load_elo_data(ELO_PATH)
-    season_df = load_season_data(SEASON_PATH)
-    past_seasons = load_all_seasons(SEASONS_DIR)
-    rolling_stats = build_rolling_stats(season_df)
-    h2h_history = build_h2h_history(past_seasons + [season_df])
+    # Models + data (shared with worker via app/startup.py)
+    load_app_state()
 
-    # ── Mackolik (multi-league) ───────────────────────────────────────────────
-    if MACKOLIK_ELO_PATH.exists():
-        mac_elo = pd.read_parquet(MACKOLIK_ELO_PATH)
-        # Sportmonks takımları öncelikli — çakışan ID'ler korunur
-        existing_ids = set(elo_df["team_id"].tolist())
-        mac_elo_new = mac_elo[~mac_elo["team_id"].isin(existing_ids)]
-        elo_df = pd.concat([elo_df, mac_elo_new], ignore_index=True)
-        logger.info("Mackolik ELO merged: %d yeni takım eklendi.", len(mac_elo_new))
+    # TaskIQ broker — API process only sends tasks, does not consume them
+    await broker.startup()
+    logger.info("Application startup complete.")
 
-    if MACKOLIK_SEASON_PATH.exists():
-        mac_season = pd.read_parquet(MACKOLIK_SEASON_PATH)
-        mac_rolling = build_rolling_stats(mac_season)
-        # Sportmonks takımları öncelikli
-        for tid, stats in mac_rolling.items():
-            if tid not in rolling_stats:
-                rolling_stats[tid] = stats
-        logger.info("Mackolik rolling stats merged: %d yeni takım.", len(mac_rolling))
+    yield
 
-    if MACKOLIK_HISTORY_PATH.exists():
-        mac_history_df = pd.read_parquet(MACKOLIK_HISTORY_PATH)
-        mac_h2h = build_h2h_history([mac_history_df])
-        # Mevcut H2H ile birleştir — mackolik kayıtları eklenir, sportmonks öncelikli değil (farklı takımlar)
-        for key, matches in mac_h2h.items():
-            if key not in h2h_history:
-                h2h_history[key] = matches
-        logger.info("Mackolik H2H merged: %d yeni pair.", len(mac_h2h))
-
-    # ── Team registry (iki kaynaktan) ─────────────────────────────────────────
-    # Sadece sportmonks ELO'su ile başla — mackolik takımları teams_all.json'da yok
-    sportmonks_elo_df = load_elo_data(ELO_PATH)
-    team_registry = load_teams_registry(TEAMS_PATH, sportmonks_elo_df)
-
-    if MACKOLIK_TEAMS_PATH.exists():
-        with open(MACKOLIK_TEAMS_PATH, encoding="utf-8") as f:
-            mac_teams = json.load(f)
-        existing_reg_ids = {t["team_id"] for t in team_registry}
-        mac_in_rolling = set(rolling_stats.keys())
-        for t in mac_teams:
-            if t["id"] not in existing_reg_ids and t["id"] in mac_in_rolling:
-                team_registry.append({"team_id": t["id"], "name": t["name"]})
-
-    # ── League ELO offsets (cross-league strength correction) ─────────────────
-    team_league_offsets: dict[int, float] = {}
-    if LEAGUE_OFFSETS_PATH.exists() and MACKOLIK_TEAMS_PATH.exists():
-        with open(LEAGUE_OFFSETS_PATH, encoding="utf-8") as f:
-            league_offsets: dict[str, float] = json.load(f)
-        with open(MACKOLIK_TEAMS_PATH, encoding="utf-8") as f:
-            mac_teams_full = json.load(f)
-        for t in mac_teams_full:
-            offset = league_offsets.get(t.get("league", ""), 0.0)
-            team_league_offsets[t["id"]] = offset
-        logger.info(
-            "League ELO offsets loaded: %d teams, range %.0f–%.0f",
-            len(team_league_offsets),
-            min(team_league_offsets.values()),
-            max(team_league_offsets.values()),
-        )
-
-    state["elo_df"] = elo_df
-    state["rolling_stats"] = rolling_stats
-    state["h2h_history"] = h2h_history
-    state["team_registry"] = team_registry
-    state["team_league_offsets"] = team_league_offsets
-
-    logger.info(
-        "Application startup complete. %d teams active, %d rolling stats entries, %d H2H pairs.",
-        len(state.get("team_registry", [])),
-        len(state.get("rolling_stats", {})),
-        len(state.get("h2h_history", {})),
-    )
-
-    yield  # ── application runs here ──
-
+    await broker.shutdown()
     state.clear()
     logger.info("Application shutdown complete.")
 
@@ -150,8 +75,28 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Include routers
-app.include_router(health.router)
-app.include_router(teams.router)
-app.include_router(predict.router)
-app.include_router(analyze.router)
+# ── Middleware ────────────────────────────────────────────────────────────────
+
+_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
+app.add_middleware(
+    RateLimitMiddleware,
+    max_requests=int(os.getenv("RATE_LIMIT_MAX", "60")),
+    window_seconds=int(os.getenv("RATE_LIMIT_WINDOW", "60")),
+)
+
+# ── Routers ───────────────────────────────────────────────────────────────────
+_protected = [Depends(verify_api_key)]
+
+app.include_router(health.router)  # public — liveness probe
+app.include_router(teams.router, dependencies=_protected)
+app.include_router(predict.router, dependencies=_protected)
+app.include_router(analyze.router, dependencies=_protected)
+app.include_router(matches.router, dependencies=_protected)
+app.include_router(tasks_route.router, dependencies=_protected)

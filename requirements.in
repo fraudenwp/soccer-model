@@ -8,3 +8,7 @@ joblib
 pyarrow
 pydantic
 scipy
+sqlmodel
+asyncpg
+taskiq
+taskiq-redis

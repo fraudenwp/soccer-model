@@ -1,24 +1,67 @@
 version: "3.9"
 
+x-common-env: &common-env
+  DATABASE_URL: postgresql+asyncpg://soccer:soccer@postgres:5432/soccer
+  REDIS_URL: redis://redis:6379
+  FAL_KEY: ${FAL_KEY}
+  OMP_NUM_THREADS: "2"
+
 services:
+
+  # ── Infrastructure ──────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: soccer_postgres
+    environment:
+      POSTGRES_USER: soccer
+      POSTGRES_PASSWORD: soccer
+      POSTGRES_DB: soccer
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soccer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: soccer_redis
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Application ─────────────────────────────────────────────────────────────
+
   soccer-api:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: soccer_prediction_api
+    container_name: soccer_api
     ports:
       - "8000:8000"
     environment:
-      - LOG_LEVEL=info
-      - OMP_NUM_THREADS=2
-      - FAL_KEY=${FAL_KEY}
+      <<: *common-env
+      LOG_LEVEL: info
+      ALLOWED_ORIGINS: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --reload
     volumes:
-      # Hot reload: app/ kod değişikliklerini yansıtır, rebuild gerekmez.
       - ./app:/app/app
-      # Mount live data files so you can update without rebuilding the image.
       - ./data/current_elo.parquet:/app/data/current_elo.parquet:ro
-      - ./data/form/recent_form.parquet:/app/data/form/recent_form.parquet:ro
       - ./data/sportmonks/seasonal_processed:/app/data/sportmonks/seasonal_processed:ro
       - ./models3:/app/models3:ro
       - ./data/mackolik_current_elo.parquet:/app/data/mackolik_current_elo.parquet:ro
@@ -26,10 +69,54 @@ services:
       - ./data/mackolik_all_history.parquet:/app/data/mackolik_all_history.parquet:ro
       - ./data/mackolik_teams.json:/app/data/mackolik_teams.json:ro
       - ./data/league_elo_offsets.json:/app/data/league_elo_offsets.json:ro
+      - ./data/teams_all.json:/app/data/teams_all.json:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 20s
     restart: unless-stopped
+
+  # Consumes tasks from the Redis queue; loads models on startup
+  soccer-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: soccer_worker
+    environment:
+      <<: *common-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: taskiq worker app.tasks.broker:broker app.tasks.daily_matches
+    volumes:
+      - ./data/current_elo.parquet:/app/data/current_elo.parquet:ro
+      - ./data/sportmonks/seasonal_processed:/app/data/sportmonks/seasonal_processed:ro
+      - ./models3:/app/models3:ro
+      - ./data/mackolik_current_elo.parquet:/app/data/mackolik_current_elo.parquet:ro
+      - ./data/mackolik_current_season.parquet:/app/data/mackolik_current_season.parquet:ro
+      - ./data/mackolik_all_history.parquet:/app/data/mackolik_all_history.parquet:ro
+      - ./data/mackolik_teams.json:/app/data/mackolik_teams.json:ro
+      - ./data/league_elo_offsets.json:/app/data/league_elo_offsets.json:ro
+      - ./data/teams_all.json:/app/data/teams_all.json:ro
+    restart: unless-stopped
+
+  # Sends scheduled tasks (cron) to the Redis queue — does NOT run tasks itself
+  soccer-scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: soccer_scheduler
+    environment:
+      <<: *common-env
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: taskiq scheduler app.tasks.broker:scheduler
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

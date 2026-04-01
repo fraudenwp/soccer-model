@@ -1,5 +1,7 @@
 """fal.ai LLM service via OpenRouter Chat Completions API."""
 
+import asyncio
+import logging
 import os
 from typing import Any
 
@@ -7,7 +9,11 @@ import httpx
 from fastapi import HTTPException
 
 FAL_API_URL = "https://fal.run/openrouter/router/openai/v1/chat/completions"
-_DEFAULT_TIMEOUT = 60.0
+_DEFAULT_TIMEOUT = 120.0
+_MAX_RETRIES = 2
+_RETRY_ON_STATUS = {429, 502, 503, 504}
+
+logger = logging.getLogger(__name__)
 
 
 def _get_api_key() -> str:
@@ -59,12 +65,21 @@ async def complete(
     }
 
     async with httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT) as client:
-        response = await client.post(FAL_API_URL, json=payload, headers=headers)
+        last_status = 0
+        last_text = ""
+        for attempt in range(1, _MAX_RETRIES + 2):  # attempts: 1, 2, 3
+            response = await client.post(FAL_API_URL, json=payload, headers=headers)
+            if response.status_code == 200:
+                return response.json()
+            last_status = response.status_code
+            last_text = response.text
+            if response.status_code not in _RETRY_ON_STATUS or attempt == _MAX_RETRIES + 1:
+                break
+            wait = 2 ** (attempt - 1)  # 1s, 2s
+            logger.warning("fal.ai %d on attempt %d, retrying in %ds", last_status, attempt, wait)
+            await asyncio.sleep(wait)
 
-    if response.status_code != 200:
-        raise HTTPException(
-            status_code=response.status_code,
-            detail=f"fal.ai API error: {response.text}",
-        )
-
-    return response.json()
+    raise HTTPException(
+        status_code=last_status,
+        detail=f"fal.ai API error: {last_text}",
+    )

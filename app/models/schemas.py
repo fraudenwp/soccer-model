@@ -1,5 +1,6 @@
 """Pydantic schemas for API requests and responses."""
 
+from datetime import datetime
 from enum import IntEnum, StrEnum
 
 
@@ -108,3 +109,82 @@ class HealthResponse(BaseModel):
     status: str
     models_loaded: bool
     active_teams: int
+
+
+# ── Match management ──────────────────────────────────────────────────────────
+
+class MatchCreate(BaseModel):
+    home_team_id: int
+    away_team_id: int
+    match_date: datetime | None = None
+    league: str | None = None
+
+
+class MatchResultUpdate(BaseModel):
+    home_score: int = Field(..., ge=0)
+    away_score: int = Field(..., ge=0)
+
+
+class PredictionRecord(BaseModel):
+    id: int
+    p_home_win: float
+    p_draw: float
+    p_away_win: float
+    home_goals: float
+    away_goals: float
+    p_over_2_5: float
+    is_correct: bool | None
+    created_at: datetime
+
+
+class AnalysisRecord(BaseModel):
+    id: int
+    prediction_id: int
+    llm_model: str
+    bets: list[BetRecommendation]
+    final_pick_market: str | None
+    final_pick_pick: str | None
+    final_pick_recommended: bool
+    final_pick_reasoning: str
+    summary: str
+    created_at: datetime
+
+
+class MatchListItem(BaseModel):
+    id: int
+    home_team_id: int
+    away_team_id: int
+    home_team_name: str
+    away_team_name: str
+    match_date: datetime | None
+    league: str | None
+    status: str
+    home_score: int | None
+    away_score: int | None
+    actual_result: str | None
+    prediction_count: int
+    latest_prediction: PredictionRecord | None
+    created_at: datetime
+
+
+class MatchDetail(BaseModel):
+    id: int
+    home_team_id: int
+    away_team_id: int
+    home_team_name: str
+    away_team_name: str
+    match_date: datetime | None
+    league: str | None
+    status: str
+    home_score: int | None
+    away_score: int | None
+    actual_result: str | None
+    predictions: list[PredictionRecord]
+    analyses: list[AnalysisRecord]
+    created_at: datetime
+
+
+class DeleteMatchResponse(BaseModel):
+    match_id: int
+    deleted_predictions: int
+    deleted_analyses: int

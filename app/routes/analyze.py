@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import logging
+import time
 
 from fastapi import APIRouter, HTTPException
 
@@ -11,6 +13,7 @@ from app.services.prediction import predict_match
 from app.state import state
 
 router = APIRouter(tags=["Analysis"])
+logger = logging.getLogger(__name__)
 
 # Brief role context — full instructions are embedded in the user prompt
 _SYSTEM_PROMPT = "Sen profesyonel bir futbol bahis analistisin. Yalnızca geçerli JSON ile yanıt ver, markdown veya açıklama ekleme."
@@ -114,9 +117,16 @@ async def analyze(request: AnalyzeRequest):
     away_id = request.away_team_id
     home_name = _team_name(home_id)
     away_name = _team_name(away_id)
+    t0 = time.monotonic()
 
     # Step 1: Run prediction model (CPU-bound → thread)
-    pred = await asyncio.to_thread(predict_match, home_id, away_id)
+    try:
+        pred = await asyncio.to_thread(predict_match, home_id, away_id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("analyze predict failed home=%d away=%d", home_id, away_id)
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     pred_dict = pred.model_dump()
 
     # Step 2: Build prompt and call LLM
@@ -146,7 +156,7 @@ async def analyze(request: AnalyzeRequest):
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"LLM response parse error: {e}")
 
-    return AnalyzeResponse(
+    response = AnalyzeResponse(
         home_team=home_name,
         away_team=away_name,
         prediction=pred,
@@ -154,6 +164,8 @@ async def analyze(request: AnalyzeRequest):
         final_pick=final_pick,
         summary=summary,
     )
+    logger.info("analyze ok home=%d away=%d elapsed=%.3fs", home_id, away_id, time.monotonic() - t0)
+    return response
 
 
 def _extract_text(llm_response: dict) -> str:
