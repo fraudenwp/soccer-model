@@ -164,6 +164,7 @@ class MatchListItem(BaseModel):
     actual_result: str | None
     prediction_count: int
     latest_prediction: PredictionRecord | None
+    latest_analysis: AnalysisRecord | None
     created_at: datetime
 
 

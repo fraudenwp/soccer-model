@@ -167,7 +167,9 @@ async def list_matches(
     items: list[MatchListItem] = []
     for match in matches:
         preds = await _fetch_predictions(match.id, session)
-        latest = _to_prediction_record(preds[0]) if preds else None
+        analyses = await _fetch_analyses(match.id, session)
+        latest_pred = _to_prediction_record(preds[0]) if preds else None
+        latest_analysis = _to_analysis_record(analyses[0]) if analyses else None
         items.append(
             MatchListItem(
                 id=match.id,
@@ -182,7 +184,8 @@ async def list_matches(
                 away_score=match.away_score,
                 actual_result=match.actual_result,
                 prediction_count=len(preds),
-                latest_prediction=latest,
+                latest_prediction=latest_pred,
+                latest_analysis=latest_analysis,
                 created_at=match.created_at,
             )
         )
