@@ -4,6 +4,7 @@ x-common-env: &common-env
   DATABASE_URL: postgresql+asyncpg://soccer:soccer@postgres:5432/soccer
   REDIS_URL: redis://redis:6379
   FAL_KEY: ${FAL_KEY}
+  API_KEY: ${API_KEY}
   OMP_NUM_THREADS: "2"
 
 services:
@@ -52,7 +53,7 @@ services:
     environment:
       <<: *common-env
       LOG_LEVEL: info
-      ALLOWED_ORIGINS: http://localhost:3000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3005,https://soccer.omeryahyadiri.com}
     depends_on:
       postgres:
         condition: service_healthy
