@@ -140,9 +140,10 @@ async def analyze(request: AnalyzeRequest):
     )
 
     # Step 3: Parse LLM JSON output
+    logger.info("LLM raw API response: %s", json.dumps(llm_response)[:2000])
     try:
         raw_text = _extract_text(llm_response)
-        logger.info("LLM raw response: %s", raw_text)
+        logger.info("LLM extracted text: %s", raw_text[:1000])
         # Strip markdown code fences if present
         raw_text = raw_text.strip()
         if raw_text.startswith("```"):
