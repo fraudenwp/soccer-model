@@ -142,6 +142,7 @@ async def analyze(request: AnalyzeRequest):
     # Step 3: Parse LLM JSON output
     try:
         raw_text = _extract_text(llm_response)
+        logger.info("LLM raw response: %s", raw_text)
         # Strip markdown code fences if present
         raw_text = raw_text.strip()
         if raw_text.startswith("```"):
@@ -169,9 +170,15 @@ async def analyze(request: AnalyzeRequest):
 
 
 def _extract_text(llm_response: dict) -> str:
-    """Extract text content from fal.ai Chat Completions response."""
+    """Extract text content from OpenRouter/fal.ai Chat Completions response."""
     try:
-        return llm_response["choices"][0]["message"]["content"]
+        content = llm_response["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
-        pass
-    raise ValueError(f"Unexpected LLM response format: {list(llm_response.keys())}")
+        raise ValueError(f"Unexpected LLM response format: {list(llm_response.keys())}")
+
+    # Qwen3 and some models wrap reasoning in <think>...</think> before the JSON.
+    # Strip everything up to and including the closing </think> tag.
+    if "</think>" in content:
+        content = content.split("</think>", 1)[1]
+
+    return content
