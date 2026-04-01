@@ -77,7 +77,10 @@ app = FastAPI(
 
 # ── Middleware ────────────────────────────────────────────────────────────────
 
-_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+_allowed_origins = [
+    "http://localhost:3005",
+    "https://soccer.omeryahyadiri.com",
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,

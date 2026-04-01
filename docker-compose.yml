@@ -53,7 +53,6 @@ services:
     environment:
       <<: *common-env
       LOG_LEVEL: info
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3005,https://soccer.omeryahyadiri.com}
     depends_on:
       postgres:
         condition: service_healthy
