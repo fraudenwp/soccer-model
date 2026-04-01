@@ -6,7 +6,9 @@ from enum import IntEnum, StrEnum
 
 class ModelChoice(StrEnum):
     """Available LLM models for betting analysis."""
-    # Fast & cheap
+    # Free tier — OpenRouter
+    qwen3_free      = "qwen/qwen3.6-plus-preview:free"
+    # Fast & cheap — via OpenRouter
     gemini_flash    = "google/gemini-2.5-flash"
     # Smart
     gemini_pro      = "google/gemini-2.5-pro"
@@ -65,8 +67,8 @@ class AnalyzeRequest(BaseModel):
     home_team_id: int = Field(..., example=34, description="Home team ID (use /teams to list all available teams)")
     away_team_id: int = Field(..., example=88, description="Away team ID (use /teams to list all available teams)")
     model: ModelChoice = Field(
-        default=ModelChoice.gemini_flash,
-        description="LLM model for betting analysis. Use gemini_pro / claude_opus / o3 for deeper analysis.",
+        default=ModelChoice.qwen3_free,
+        description="LLM model for betting analysis.",
     )
 
 

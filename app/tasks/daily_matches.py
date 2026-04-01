@@ -20,12 +20,12 @@ from app.config import MACKOLIK_TEAMS_PATH
 from app.db.models import Analysis, Match, Prediction
 from app.db.session import _AsyncSession
 from app.routes.analyze import _build_prompt, _extract_text
-from app.services.fal_ai import complete
+from app.services.openrouter import complete
 from app.services.prediction import predict_match
 from app.state import state
 from app.tasks.broker import broker
 
-_LLM_MODEL = "google/gemini-2.5-flash"
+_LLM_MODEL = "qwen/qwen3.6-plus-preview:free"
 _LLM_SYSTEM_PROMPT = "Sen profesyonel bir futbol bahis analistisin. Yalnızca geçerli JSON ile yanıt ver, markdown veya açıklama ekleme."
 
 logger = logging.getLogger(__name__)

@@ -4,6 +4,7 @@ x-common-env: &common-env
   DATABASE_URL: postgresql+asyncpg://soccer:soccer@postgres:5432/soccer
   REDIS_URL: redis://redis:6379
   FAL_KEY: ${FAL_KEY}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
   API_KEY: ${API_KEY}
   OMP_NUM_THREADS: "2"
 

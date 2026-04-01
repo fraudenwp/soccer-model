@@ -8,7 +8,7 @@ import time
 from fastapi import APIRouter, HTTPException
 
 from app.models.schemas import AnalyzeRequest, AnalyzeResponse, BetRecommendation, FinalPick
-from app.services.fal_ai import complete
+from app.services.openrouter import complete
 from app.services.prediction import predict_match
 from app.state import state
 

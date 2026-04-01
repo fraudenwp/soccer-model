@@ -25,7 +25,7 @@ from app.models.schemas import (
     PredictionRecord,
 )
 from app.routes.analyze import _SYSTEM_PROMPT, _build_prompt, _extract_text
-from app.services.fal_ai import complete
+from app.services.openrouter import complete
 from app.services.prediction import predict_match
 from app.state import state
 
@@ -290,7 +290,7 @@ async def predict_for_match(
 @router.post("/{match_id}/analyze", response_model=AnalysisRecord, status_code=201)
 async def analyze_for_match(
     match_id: int,
-    model: str = "google/gemini-2.5-flash",
+    model: str = "qwen/qwen3.6-plus-preview:free",
     session: AsyncSession = Depends(get_session),
 ) -> AnalysisRecord:
     """
