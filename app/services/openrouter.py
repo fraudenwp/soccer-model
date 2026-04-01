@@ -71,6 +71,10 @@ async def complete(
         last_status = 0
         last_text = ""
         for attempt in range(1, _MAX_RETRIES + 2):  # 1, 2, 3
+            logger.info(
+                "OpenRouter request attempt=%d model=%s messages=%s",
+                attempt, payload.get("model"), str(payload.get("messages"))[:500],
+            )
             response = await client.post(OPENROUTER_API_URL, json=payload, headers=headers)
             if response.status_code == 200:
                 data = response.json()
