@@ -6,15 +6,18 @@ import logging
 import time
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.db.models import Analysis, Match, Prediction
 from app.db.session import get_session
 from app.models.schemas import (
-    DeleteMatchResponse,
     AnalysisRecord,
     BetRecommendation,
+    BulkDeleteRequest,
+    BulkDeleteResponse,
+    DeleteMatchResponse,
     MatchCreate,
     MatchDetail,
     MatchListItem,
@@ -369,34 +372,77 @@ async def analyze_for_match(
     return _to_analysis_record(analysis)
 
 
+@router.delete("/bulk", response_model=BulkDeleteResponse)
+async def delete_matches_bulk(
+    body: BulkDeleteRequest,
+    session: AsyncSession = Depends(get_session),
+) -> BulkDeleteResponse:
+    """
+    Delete a specific set of matches (and their predictions/analyses) in one query.
+    """
+    ids = body.ids
+
+    res_a = await session.execute(sa_delete(Analysis).where(Analysis.match_id.in_(ids)))
+    res_p = await session.execute(sa_delete(Prediction).where(Prediction.match_id.in_(ids)))
+    res_m = await session.execute(sa_delete(Match).where(Match.id.in_(ids)))
+    await session.commit()
+
+    logger.info(
+        "bulk delete: matches=%d predictions=%d analyses=%d",
+        res_m.rowcount, res_p.rowcount, res_a.rowcount,
+    )
+    return BulkDeleteResponse(
+        deleted_matches=res_m.rowcount,
+        deleted_predictions=res_p.rowcount,
+        deleted_analyses=res_a.rowcount,
+    )
+
+
+@router.delete("/all", response_model=BulkDeleteResponse)
+async def delete_all_matches(
+    session: AsyncSession = Depends(get_session),
+) -> BulkDeleteResponse:
+    """
+    Delete every match along with all predictions and analyses.
+    """
+    res_a = await session.execute(sa_delete(Analysis))
+    res_p = await session.execute(sa_delete(Prediction))
+    res_m = await session.execute(sa_delete(Match))
+    await session.commit()
+
+    logger.info(
+        "delete all: matches=%d predictions=%d analyses=%d",
+        res_m.rowcount, res_p.rowcount, res_a.rowcount,
+    )
+    return BulkDeleteResponse(
+        deleted_matches=res_m.rowcount,
+        deleted_predictions=res_p.rowcount,
+        deleted_analyses=res_a.rowcount,
+    )
+
+
 @router.delete("/{match_id}", response_model=DeleteMatchResponse)
 async def delete_match(
     match_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> DeleteMatchResponse:
     """
-    Delete a match and all its related predictions and analyses.
+    Delete a single match and all its related predictions and analyses.
     Returns the number of deleted rows for each table.
     """
-    match = await _get_match_or_404(match_id, session)
+    await _get_match_or_404(match_id, session)
 
-    analyses = await _fetch_analyses(match_id, session)
-    for analysis in analyses:
-        await session.delete(analysis)
-
-    predictions = await _fetch_predictions(match_id, session)
-    for prediction in predictions:
-        await session.delete(prediction)
-
-    await session.delete(match)
+    res_a = await session.execute(sa_delete(Analysis).where(Analysis.match_id == match_id))
+    res_p = await session.execute(sa_delete(Prediction).where(Prediction.match_id == match_id))
+    await session.execute(sa_delete(Match).where(Match.id == match_id))
     await session.commit()
 
     logger.info(
         "deleted match=%d analyses=%d predictions=%d",
-        match_id, len(analyses), len(predictions),
+        match_id, res_a.rowcount, res_p.rowcount,
     )
     return DeleteMatchResponse(
         match_id=match_id,
-        deleted_predictions=len(predictions),
-        deleted_analyses=len(analyses),
+        deleted_predictions=res_p.rowcount,
+        deleted_analyses=res_a.rowcount,
     )

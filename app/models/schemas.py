@@ -188,3 +188,13 @@ class DeleteMatchResponse(BaseModel):
     match_id: int
     deleted_predictions: int
     deleted_analyses: int
+
+
+class BulkDeleteRequest(BaseModel):
+    ids: list[int] = Field(..., min_length=1, description="List of match IDs to delete")
+
+
+class BulkDeleteResponse(BaseModel):
+    deleted_matches: int
+    deleted_predictions: int
+    deleted_analyses: int
