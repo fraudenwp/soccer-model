@@ -180,93 +180,86 @@ async def fetch_and_predict_daily(date_str: str | None = None) -> dict:
             except Exception:
                 match_dt = day_start
 
-            # Create Match record
-            match = Match(
-                home_team_id=home_id,
-                away_team_id=away_id,
-                home_team_name=m["home_team_name"],
-                away_team_name=m["away_team_name"],
-                match_date=match_dt,
-                league=m["league_name"],
-                status="scheduled",
-            )
-            session.add(match)
-            await session.flush()  # get match.id before prediction
+            # Use a savepoint so a partial failure rolls back only this match.
+            # Only matches that have prediction + LLM analysis will be committed.
+            async with session.begin_nested() as sp:
+                try:
+                    # Create Match record
+                    match = Match(
+                        home_team_id=home_id,
+                        away_team_id=away_id,
+                        home_team_name=m["home_team_name"],
+                        away_team_name=m["away_team_name"],
+                        match_date=match_dt,
+                        league=m["league_name"],
+                        status="scheduled",
+                    )
+                    session.add(match)
+                    await session.flush()  # get match.id
 
-            # Run prediction (CPU-bound → thread pool)
-            try:
-                pred_resp = await asyncio.to_thread(predict_match, home_id, away_id)
-                prediction = Prediction(
-                    match_id=match.id,
-                    p_home_win=pred_resp.p_home_win,
-                    p_draw=pred_resp.p_draw,
-                    p_away_win=pred_resp.p_away_win,
-                    home_goals=pred_resp.home_goals,
-                    away_goals=pred_resp.away_goals,
-                    p_over_2_5=pred_resp.p_over_2_5,
-                    features_used=pred_resp.features_used,
-                )
-                session.add(prediction)
-                await session.flush()  # get prediction.id
-                logger.info(
-                    "Predicted %s vs %s → home=%.0f%% draw=%.0f%% away=%.0f%%",
-                    m["home_team_name"], m["away_team_name"],
-                    pred_resp.p_home_win * 100,
-                    pred_resp.p_draw * 100,
-                    pred_resp.p_away_win * 100,
-                )
-            except Exception as exc:
-                logger.error(
-                    "Prediction failed for %s vs %s: %s",
-                    m["home_team_name"], m["away_team_name"], exc,
-                )
-                stats["errors"] += 1
-                await session.commit()
-                continue
+                    # Run prediction (CPU-bound → thread pool)
+                    pred_resp = await asyncio.to_thread(predict_match, home_id, away_id)
+                    prediction = Prediction(
+                        match_id=match.id,
+                        p_home_win=pred_resp.p_home_win,
+                        p_draw=pred_resp.p_draw,
+                        p_away_win=pred_resp.p_away_win,
+                        home_goals=pred_resp.home_goals,
+                        away_goals=pred_resp.away_goals,
+                        p_over_2_5=pred_resp.p_over_2_5,
+                        features_used=pred_resp.features_used,
+                    )
+                    session.add(prediction)
+                    await session.flush()  # get prediction.id
+                    logger.info(
+                        "Predicted %s vs %s → home=%.0f%% draw=%.0f%% away=%.0f%%",
+                        m["home_team_name"], m["away_team_name"],
+                        pred_resp.p_home_win * 100,
+                        pred_resp.p_draw * 100,
+                        pred_resp.p_away_win * 100,
+                    )
 
-            # Run LLM analysis
-            try:
-                prompt = _build_prompt(m["home_team_name"], m["away_team_name"], pred_resp.model_dump())
-                llm_response = await complete(
-                    model=_LLM_MODEL,
-                    prompt=prompt,
-                    system_prompt=_LLM_SYSTEM_PROMPT,
-                    max_tokens=2048,
-                    temperature=0.3,
-                )
-                raw_text = _extract_text(llm_response).strip()
-                if raw_text.startswith("```"):
-                    raw_text = raw_text.split("```")[1]
-                    if raw_text.startswith("json"):
-                        raw_text = raw_text[4:]
-                llm_data = json.loads(raw_text.strip())
-                fp = llm_data.get("final_pick", {})
-                analysis = Analysis(
-                    match_id=match.id,
-                    prediction_id=prediction.id,
-                    llm_model=_LLM_MODEL,
-                    bets=llm_data.get("bets", []),
-                    final_pick_market=fp.get("market"),
-                    final_pick_pick=fp.get("pick"),
-                    final_pick_recommended=fp.get("recommended", True),
-                    final_pick_reasoning=fp.get("reasoning", ""),
-                    summary=llm_data.get("summary", ""),
-                )
-                session.add(analysis)
-                stats["processed"] += 1
-                logger.info(
-                    "Analyzed %s vs %s → final_pick=%s %s",
-                    m["home_team_name"], m["away_team_name"],
-                    fp.get("market"), fp.get("pick"),
-                )
-            except Exception as exc:
-                logger.error(
-                    "LLM analysis failed for %s vs %s: %s",
-                    m["home_team_name"], m["away_team_name"], exc,
-                )
-                stats["errors"] += 1
-                await session.commit()
-                continue
+                    # Run LLM analysis
+                    prompt = _build_prompt(m["home_team_name"], m["away_team_name"], pred_resp.model_dump())
+                    llm_response = await complete(
+                        model=_LLM_MODEL,
+                        prompt=prompt,
+                        system_prompt=_LLM_SYSTEM_PROMPT,
+                        max_tokens=2048,
+                        temperature=0.3,
+                    )
+                    raw_text = _extract_text(llm_response).strip()
+                    if raw_text.startswith("```"):
+                        raw_text = raw_text.split("```")[1]
+                        if raw_text.startswith("json"):
+                            raw_text = raw_text[4:]
+                    llm_data = json.loads(raw_text.strip())
+                    fp = llm_data.get("final_pick", {})
+                    analysis = Analysis(
+                        match_id=match.id,
+                        prediction_id=prediction.id,
+                        llm_model=_LLM_MODEL,
+                        bets=llm_data.get("bets", []),
+                        final_pick_market=fp.get("market"),
+                        final_pick_pick=fp.get("pick"),
+                        final_pick_recommended=fp.get("recommended", True),
+                        final_pick_reasoning=fp.get("reasoning", ""),
+                        summary=llm_data.get("summary", ""),
+                    )
+                    session.add(analysis)
+                    stats["processed"] += 1
+                    logger.info(
+                        "Analyzed %s vs %s → final_pick=%s %s",
+                        m["home_team_name"], m["away_team_name"],
+                        fp.get("market"), fp.get("pick"),
+                    )
+                except Exception as exc:
+                    logger.error(
+                        "Skipping %s vs %s (prediction or LLM failed): %s",
+                        m["home_team_name"], m["away_team_name"], exc,
+                    )
+                    stats["errors"] += 1
+                    await sp.rollback()
 
         await session.commit()
 
