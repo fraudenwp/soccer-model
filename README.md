@@ -25,13 +25,14 @@ docker compose up --build
 | Redis | `localhost:6381` |
 
 This starts the API, a Taskiq worker, a scheduler, PostgreSQL and Redis. The
-compose file is meant for local use. It has a fixed database password and
-publishes the database ports, so change both before running it on a server.
+compose file is meant for local use: the database password is fixed, and the
+database ports are open to this machine only.
 
 | Variable | |
 |---|---|
 | `OPENROUTER_API_KEY` | Needed for the written analysis. Predictions work without it |
 | `API_KEY` | If set, requests must send it as `X-API-Key` |
+| `SPORTMONKS_API_TOKEN` | Only for `features/api_seasons.py`, which downloads the season list |
 
 ## API
 
@@ -131,7 +132,7 @@ features/   data collection and feature engineering
 training/   model training
 analysis/   tuning, cross-validation, SHAP, benchmarks and their results
 data/       match data and team lists
-docs/       notes from the modelling work, partly in Turkish
+docs/       notes from the modelling work, start with `ANALYSIS_INDEX.md`
 tests/
 pipeline.py
 ```

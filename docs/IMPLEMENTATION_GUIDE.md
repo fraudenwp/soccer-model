@@ -1,14 +1,7 @@
 # XGBoost Soccer Model - Implementation Guide
 
-> **ARŞİV NOTU (Şubat 2026):** Bu dosyadaki kod önerilerinin ~%90'ı implement edilmiştir:
-> - ✅ Feature Importance → `analysis/feature_importance.py`
-> - ✅ Cross-Validation → `analysis/walk_forward_cv.py` (15-fold, sezon bazlı)
-> - ✅ Extended Features → `features/training_2.py` (56 feature)
-> - ✅ Hyperparameter Tuning → `analysis/optuna_tuning.py` (260 trial Bayesian)
-> - ✅ Evaluation → `TEST_1/models_evaluation.py` + `analysis/compare_baseline_vs_improved.py`
-> - ✅ Ensemble/Stacking → `TEST_2/train_ensemble.py` (cascade: goals → result/over25)
->
-> **Güncel dokümanlar için:** [IMPROVEMENTS.md](IMPROVEMENTS.md), [MISSING_FEATURES.md](MISSING_FEATURES.md)
+> Written before phase 1 (February 2026) and kept for reference. Most of it has been
+> done since. The current documents are listed in [ANALYSIS_INDEX.md](ANALYSIS_INDEX.md).
 
 ---
 

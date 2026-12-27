@@ -1,8 +1,10 @@
+import os
+
 import requests
 import pandas as pd
 import json
 
-api_token = 'REMOVED' # till 18.02.26
+api_token = os.environ['SPORTMONKS_API_TOKEN']
 base_url = 'https://api.sportmonks.com/v3/football'
 league_id = '600'  # Turkey Süper Lig ID
 

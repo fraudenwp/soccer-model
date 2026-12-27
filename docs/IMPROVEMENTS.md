@@ -1,66 +1,22 @@
-# 🚀 Geliştirme Durumu ve Öneriler
+# Improvements
 
-> **Son Güncelleme:** Şubat 2026 — Phase 1 + Phase 2 tamamlandı. Aşağıda tüm iyileştirmeler listelenmiştir.
+February 2026. Phases 1 and 2 are done, phase 3 is partly done.
 
----
+## Phase 1
 
-## ✅ Tamamlanan İyileştirmeler (Phase 1)
+| | File | |
+|---|---|---|
+| Walk-forward CV | `analysis/walk_forward_cv.py` | 15 folds, one per season. Result accuracy 0.4585 ± 0.032, log loss 1.0287 ± 0.028 |
+| More features, 7 to 40 | `features/training_2.py` | Form over 2, 3 and 5 matches, consistency, draw rates, goals, Poisson, head-to-head over the last 10 meetings |
+| Feature importance | `analysis/feature_importance.py` | For four models. On top: `elo_diff` (10.6%), `ppg_diff` (5.4%) |
+| Better parameters | | Chosen by hand first, replaced by Optuna in phase 2 |
+| Evaluation | `analysis/compare_baseline_vs_improved.py` | Accuracy, log loss, F1, AUC and MAE. Results in `analysis/results/` |
+| Pipeline | `pipeline.py` | All steps with one command, `--from-step`, `--list` |
+| Tests | `tests/` | 25 tests: 17 for ELO, 8 for the data |
 
-### 1. ✅ Cross-Validation → Walk-Forward CV
-**Durum:** Tamamlandı | **Dosya:** `analysis/walk_forward_cv.py`
+### Results
 
-- 15-fold sezon bazlı walk-forward cross validation
-- Her fold bir sezon = gerçek zamanlı performans tahmini
-- Sonuç: Result Accuracy 0.4585 ± 0.032, Log Loss 1.0287 ± 0.028
-
-### 2. ✅ Feature Genişletme (7 → 40 feature)
-**Durum:** Tamamlandı | **Dosya:** `features/training_2.py`
-
-Eklenen feature kategorileri:
-- Multi-window form (last2, last3, last5)
-- Tutarlılık (consistency — std dev)
-- Beraberlik oranları (draw rates)
-- Gol istatistikleri (per game, last5, conceded)
-- Poisson features (loop içi, point-in-time)
-- Head-to-Head (son 10 karşılaşma, cross-season)
-
-### 3. ✅ Feature Importance Analizi
-**Durum:** Tamamlandı | **Dosya:** `analysis/feature_importance.py`
-
-- 4 model için ayrı importance çıkarımı
-- Top feature: `elo_diff` (%10.6), `ppg_diff` (%5.4)
-- Detaylı CSV: `analysis/results/feature_importance_detail.csv`
-
-### 4. ✅ Hyperparameter İyileştirme
-**Durum:** Tamamlandı | **Dosya:** `TEST_2/train_*.py`, `config.py`
-
-Manuel seçilmiş parametreler (Phase 2'de Optuna ile optimize edildi — aşağıya bkz.)
-
-### 5. ✅ Evaluation Framework
-**Durum:** Tamamlandı | **Dosya:** `TEST_1/models_evaluation.py`
-
-- Accuracy, Log Loss, F1, AUC, MAE metrikleri
-- Baseline vs Improved karşılaştırma: `analysis/compare_baseline_vs_improved.py`
-- Sonuçlar: `evaluation_results/`, `analysis/results/`
-
-### 6. ✅ Pipeline Automation
-**Durum:** Tamamlandı | **Dosya:** `pipeline.py`
-
-- 7 adımlı pipeline: merge → elo → latest_elo → training → merge_datasets → validation → models
-- `--from-step`, `--list` parametreleri
-- Tam otomatik çalıştırma
-
-### 7. ✅ Test Suite
-**Durum:** Tamamlandı | **Dosya:** `tests/`
-
-- 25 test (17 ELO + 8 data validation)
-- `python -m pytest tests/ -v`
-
----
-
-## Performans Sonuçları
-
-| Model | Metrik | Baseline (7 feat) | Improved (40 feat) | Delta |
+| Model | Metric | Baseline (7 feat) | Improved (40 feat) | Delta |
 |-------|--------|--------------------|---------------------|-------|
 | Result | Accuracy | 0.4707 | **0.5032** | **+3.2%** |
 | Result | Log Loss | 1.0575 | **1.0038** | **-5.1%** |
@@ -68,9 +24,41 @@ Manuel seçilmiş parametreler (Phase 2'de Optuna ile optimize edildi — aşağ
 | Home Goals | MAE | 0.9866 | **0.9780** | **-0.9%** |
 | Away Goals | MAE | 0.8731 | 0.8735 | ≈0 |
 
-### Phase 2 Walk-Forward CV (Optuna + Stacking)
+## Phase 2
 
-| Model | Metrik | Phase 1 | Phase 2 | Delta |
+**Venue split** (`features/training_2.py`, `app/utils/features.py`). Nine features for how
+a team does only at home or only away:
+
+```python
+home_home_ppg, home_home_gd_per_game, home_home_goals_per_game, home_home_conceded_per_game
+away_away_ppg, away_away_gd_per_game, away_away_goals_per_game, away_away_conceded_per_game
+venue_ppg_diff  # home_home_ppg - away_away_ppg
+```
+
+**Days of rest** (same files). Three features: `home_days_rest`, `away_days_rest`, `rest_diff`.
+
+**Optuna tuning** (`analysis/optuna_tuning.py`). 260 trials (80 for the result, 60 for each
+of the others) with walk-forward CV as the objective. The parameters are in
+`models2/best_hyperparameters.json`. What came out of it:
+
+- Stronger regularisation was needed (`reg_lambda` from 1.0 to 2.97–4.87).
+- A smaller `subsample` (about 0.60–0.78) reduces overfitting.
+- The over 2.5 model gained the most (+1.09 pp accuracy).
+
+**Stacking** (`training/train_ensemble.py`). The goal models run first and feed the other two:
+
+```
+Goal models (base) → pred_home_goals, pred_away_goals, pred_total_goals
+                           ↓ meta-features
+Result model   = 52 base + 3 meta = 55 features
+Over 2.5 model = 46 base + 3 meta = 49 features
+```
+
+The meta-features come from out-of-fold predictions, and the draw bias is set to 0.03.
+
+### Walk-forward CV, phase 1 and phase 2
+
+| Model | Metric | Phase 1 | Phase 2 | Delta |
 |-------|--------|---------|---------|-------|
 | Result | Accuracy | 0.4693 | **0.4758** | **+0.65 pp** |
 | Result | Log Loss | 1.0280 | **1.0266** | **-0.14%** |
@@ -80,9 +68,26 @@ Manuel seçilmiş parametreler (Phase 2'de Optuna ile optimize edildi — aşağ
 | Home Goals | MAE | 0.9682 | **0.9639** | **-0.44%** |
 | Away Goals | MAE | 0.8467 | **0.8458** | **-0.11%** |
 
-### Phase 3 Walk-Forward CV (Pruned Features)
+## Phase 3
 
-| Model | Metrik | Phase 2 | Phase 3 | Delta |
+**Feature pruning** (`analysis/feature_selection.py`). Permutation importance over
+walk-forward CV. Result 52 to 25 features, goals 43 to 36, over 2.5 46 to 23. The
+list is in `models2/pruned_features.json`.
+
+**Calibration** (`analysis/calibration_analysis.py`). Platt scaling and isotonic regression
+were compared with the plain output. The plain output was the best. Report:
+`analysis/results/calibration_report.json`.
+
+**SHAP** (`analysis/shap_analysis.py`). Summary, per-class and interaction plots for four
+models, in `analysis/results/`.
+
+**LightGBM and CatBoost** (`analysis/model_benchmark.py`). XGBoost is the best at
+classification, CatBoost is slightly better at goals. Report:
+`analysis/results/model_benchmark.json`.
+
+### Walk-forward CV, phase 2 and phase 3 (pruned features)
+
+| Model | Metric | Phase 2 | Phase 3 | Delta |
 |-------|--------|---------|---------|-------|
 | Result | Accuracy | 0.4758 | 0.4698 | -0.60 pp |
 | Result | Log Loss | 1.0266 | 1.0284 | +0.18% |
@@ -91,100 +96,9 @@ Manuel seçilmiş parametreler (Phase 2'de Optuna ile optimize edildi — aşağ
 | Home Goals | MAE | 0.9639 | 0.9646 | ≈0 |
 | Away Goals | MAE | 0.8458 | 0.8455 | -0.03% |
 
----
+### Open
 
-## ✅ Tamamlanan İyileştirmeler (Phase 2)
-
-### 1. ✅ Home/Away Venue-Split İstatistikleri
-**Durum:** Tamamlandı | **Dosya:** `features/training_2.py`, `app/utils/features.py`
-
-9 yeni feature: Takımların sadece ev veya deplasman maçlarındaki performansı.
-```python
-home_home_ppg, home_home_gd_per_game, home_home_goals_per_game, home_home_conceded_per_game
-away_away_ppg, away_away_gd_per_game, away_away_goals_per_game, away_away_conceded_per_game
-venue_ppg_diff  # home_home_ppg - away_away_ppg
-```
-
-### 2. ✅ Fixture Congestion
-**Durum:** Tamamlandı | **Dosya:** `features/training_2.py`, `app/utils/features.py`
-
-3 yeni feature: Maçlar arası dinlenme süresi.
-```python
-home_days_rest, away_days_rest, rest_diff
-```
-
-### 3. ✅ Optuna Bayesian Hyperparameter Tuning
-**Durum:** Tamamlandı | **Dosya:** `analysis/optuna_tuning.py`
-
-- 260 trial (80 result + 60 home + 60 away + 60 over25)
-- Walk-forward CV objective fonksiyonları
-- Parametreler: `models2/best_hyperparameters.json`
-
-Önemli bulgular:
-- Daha güçlü regularizasyon gerekli (reg_lambda: 1.0 → 2.97-4.87)
-- Daha küçük subsample (~0.60-0.78) overfitting'i azaltıyor
-- Over 2.5 modelinde en büyük iyileşme (+1.09pp accuracy, +2% AUC)
-
-### 4. ✅ Ensemble/Stacking Architecture
-**Durum:** Tamamlandı | **Dosya:** `TEST_2/train_ensemble.py`, `app/routes/predict.py`
-
-Cascade mimari:
-```
-Goals Models (base) → pred_home_goals, pred_away_goals, pred_total_goals
-                           ↓ meta-features
-Result Model (stacked) = 52 base + 3 meta = 55 feature
-Over25 Model (stacked) = 46 base + 3 meta = 49 feature
-```
-
-- Walk-forward OOF predictions ile meta-feature üretimi
-- Draw bias optimization (0.03)
-- API cascade inference desteği
-
----
-
-## 🔜 Planlanan İyileştirmeler (Phase 3)
-
-### 1. ✅ Feature Selection / Pruning
-**Durum:** Tamamlandı | **Dosya:** `analysis/feature_selection.py`
-- Permutation importance ile walk-forward CV üzerinden analiz
-- Result: 52 → 25 feature, Goals: 43 → 36 feature, Over25: 46 → 23 feature
-- Pruned liste: `models2/pruned_features.json`
-
-### 2. ✅ Probability Calibration
-**Durum:** Tamamlandı | **Dosya:** `analysis/calibration_analysis.py`
-- Platt Scaling ve Isotonic Regression walk-forward karşılaştırma
-- Sonuç: XGBoost zaten iyi kalibre, Uncalibrated en iyi performans
-- Rapor: `analysis/results/calibration_report.json`
-
-### 3. ✅ SHAP Explanations
-**Durum:** Tamamlandı | **Dosya:** `analysis/shap_analysis.py`
-- TreeSHAP ile 4 model analizi
-- Summary plot, beeswarm (per-class), interaction analysis
-- Çıktılar: `analysis/results/shap_*.png`, `shap_importance.csv`
-
-### 4. ✅ LightGBM / CatBoost Benchmark
-**Durum:** Tamamlandı | **Dosya:** `analysis/model_benchmark.py`
-- XGBoost vs LightGBM vs CatBoost walk-forward karşılaştırma
-- Sonuç: XGBoost sınıflandırmada en iyi, CatBoost gol MAE'de küçük avantaj
-- Rapor: `analysis/results/model_benchmark.json`
-
-### 5. 🔜 Injury/Lineup Agent Layer
-**Zorluk:** 🔴 Zor | **Katkı:** +3-5% | **Süre:** 20 saat
-
-### 6. 🔜 API Optimizasyonları
-**Zorluk:** 🟢 Kolay | **Katkı:** latency ↓ | **Süre:** 4 saat
-
----
-
-## 📋 Öncelik Sırası (Phase 3)
-
-| Sıra | Görev | Katkı | Efor | ROI | Durum |
-|------|-------|-------|------|-----|-------|
-| 1 | Feature selection/pruning | +0.5-1% | 4h | ⭐⭐⭐ | ✅ |
-| 2 | Probability calibration | reliability | 4h | ⭐⭐⭐ | ✅ |
-| 3 | SHAP explanations | interpretability | 4h | ⭐⭐ | ✅ |
-| 4 | LightGBM benchmark | +0-2% | 6h | ⭐⭐ | ✅ |
-| 5 | Injury agent layer | +3-5% | 20h | ⭐ | 🔜 |
-| 6 | API optimization | speed | 4h | ⭐ | 🔜 |
-
-**Toplam Phase 3 tahmini:** ~42 saat (18h tamamlandı, 24h kalan)
+| | Expected gain | Effort |
+|---|---|---|
+| Injuries and line-ups | +3-5% | 20h |
+| Faster API | latency | 4h |
